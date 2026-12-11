@@ -280,7 +280,7 @@
                         statusText.innerText = `系統初始化中：${report.text}`;
                     }
                 });
-
+                await engine.reload(selectedModel) 
                 statusBox.className = "no-print bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-sm flex items-center justify-between";
                 statusText.innerText = "瀏覽器 AI 引擎載入完成！所有數據均在本地處理，完全保護隱私。";
                 spinner.style.display = "none";
