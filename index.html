@@ -272,15 +272,13 @@
             document.getElementById("resultBox").classList.add("hidden");
         };
 
-        async function initModel() {
+       async function initModel() {
             try {
                 const selectedModel = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
                 engine = await webllm.CreateMLCEngine(selectedModel, {
                     initProgressCallback: (report) => {
                         statusText.innerText = `系統初始化中：${report.text}`;
                     }
-                }, {
-                    context_window_size: 4096
                 });
 
                 statusBox.className = "no-print bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-sm flex items-center justify-between";
