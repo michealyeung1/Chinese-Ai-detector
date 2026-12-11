@@ -141,7 +141,7 @@
     </div>
 
     <script type="module">
-        import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+        import * as webllm from "https://esm.run/@mlc-ai/web-llm@0.2.27";
 
         // ==========================================
         // 【請在此填入你的 Gumroad 設定】
@@ -271,16 +271,26 @@
             updateCharCount();
             document.getElementById("resultBox").classList.add("hidden");
         };
-
-       async function initModel() {
+   async function initModel() {
             try {
-                const selectedModel = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
-                engine = await webllm.CreateMLCEngine(selectedModel, {
-                    initProgressCallback: (report) => {
-                        statusText.innerText = `系統初始化中：${report.text}`;
+                // 強制清除可能損毀的舊模型快取，確保重新完整掛載
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    for (const key of keys) {
+                        if (key.includes('webllm')) {
+                            await caches.delete(key);
+                        }
                     }
+                }
+
+                const selectedModel = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+                engine = new webllm.MLCEngine();
+                engine.setInitProgressCallback((report) => {
+                    statusText.innerText = `系統初始化中：${report.text}`;
                 });
-                await engine.reload(selectedModel) 
+                
+                await engine.reload(selectedModel);
+
                 statusBox.className = "no-print bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-sm flex items-center justify-between";
                 statusText.innerText = "瀏覽器 AI 引擎載入完成！所有數據均在本地處理，完全保護隱私。";
                 spinner.style.display = "none";
@@ -288,11 +298,10 @@
                 detectBtn.innerText = "開始 AI 檢測";
             } catch (err) {
                 statusBox.className = "no-print bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl text-sm";
-                statusText.innerText = "初始化失敗：您的瀏覽器或設備可能不支援 WebGPU（建議使用電腦版 Chrome 或 Edge）。錯誤：" + err.message;
+                statusText.innerText = "初始化失敗：" + err.message;
                 spinner.style.display = "none";
             }
         }
-
         initModel();
 
         window.handleDetectClick = function() {
