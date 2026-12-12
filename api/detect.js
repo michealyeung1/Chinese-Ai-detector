@@ -21,38 +21,53 @@ export default async function handler(req, res) {
   "ai_sentences": ["從原文中精準複製出 2 到 5 句最具有 AI 生成特徵的完整句子（若為純人類寫作則回傳空陣列 []）"]
 }`;
 
-    try {
-        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${apiKey}`,
-                'HTTP-Referer': 'https://chinese-ai-detector.vercel.app',
-                'X-Title': 'Chinese AI Detector'
-            },
-            body: JSON.stringify({
-                model: 'qwen/qwen-2.5-72b-instruct:free',
-                messages: [
-                    { role: 'system', content: systemPrompt },
-                    { role: 'user', content: `待分析文章：\n${text}` }
-                ],
-                temperature: 0.2
-            })
-        });
+    // 免費模型自動備援清單（優先使用 OpenRouter 官方免費路由器，確保永不因單一模型下架而報錯）
+    const freeModels = [
+        'openrouter/free',
+        'qwen/qwen3-235b-a22b:free',
+        'google/gemma-3-27b-it:free',
+        'meta-llama/llama-3.3-70b-instruct:free'
+    ];
 
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.error?.message || 'OpenRouter API 呼叫失敗');
+    let lastError = '所有免費模型目前皆無法連線';
+
+    for (const model of freeModels) {
+        try {
+            const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`,
+                    'HTTP-Referer': 'https://chinese-ai-detector.vercel.app',
+                    'X-Title': 'Chinese AI Detector'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        { role: 'system', content: systemPrompt },
+                        { role: 'user', content: `待分析文章：\n${text}` }
+                    ],
+                    temperature: 0.2
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                lastError = data.error?.message || `模型 ${model} 呼叫失敗`;
+                continue; // 自動切換下一個免費模型重試
+            }
+
+            let rawContent = data.choices[0].message.content.trim();
+            rawContent = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+            rawContent = rawContent.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+            
+            const result = JSON.parse(rawContent);
+            return res.status(200).json(result);
+
+        } catch (error) {
+            lastError = error.message;
         }
-
-        let rawContent = data.choices[0].message.content.trim();
-        rawContent = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-        rawContent = rawContent.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-        
-        const result = JSON.parse(rawContent);
-        return res.status(200).json(result);
-
-    } catch (error) {
-        return res.status(500).json({ error: error.message });
     }
+
+    return res.status(500).json({ error: lastError });
 }
