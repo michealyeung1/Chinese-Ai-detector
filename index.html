@@ -348,7 +348,7 @@
             }
         }
 
-        function buildHighlightedHtml(originalText, aiSentences) {
+      function buildHighlightedHtml(originalText, aiSentences) {
             let escaped = originalText
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
@@ -366,13 +366,11 @@
                     .replace(/</g, "&lt;")
                     .replace(/>/g, "&gt;");
                 
-                const regexSafe = escapedSentence.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                const regex = new RegExp(`(?<!<mark[^>]*>)${regexSafe}(?![^<]*</mark>)`, "g");
-                
-                escaped = escaped.replace(
-                    regex,
-                    `<mark class="bg-red-100 text-red-900 px-1 py-0.5 rounded font-medium">${escapedSentence}</mark>`
-                );
+                if (escaped.includes(escapedSentence)) {
+                    escaped = escaped.split(escapedSentence).join(
+                        `<mark class="bg-red-100 text-red-900 px-1 py-0.5 rounded font-medium">${escapedSentence}</mark>`
+                    );
+                }
             });
 
             return escaped;
