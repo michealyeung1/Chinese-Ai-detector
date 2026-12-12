@@ -30,13 +30,12 @@
         <!-- 標題區 -->
         <div class="text-center space-y-2">
             <h1 class="text-3xl font-bold text-slate-900">中文學生作業 AI 使用度檢測儀</h1>
-            <p class="text-sm text-slate-600">本地端瀏覽器 WebGPU 運算 · 學生文章完全不上傳伺服器 · 100% 保護隱私</p>
+            <p class="text-sm text-slate-600">繁體中文語境深度鑑識引擎 · 秒速出報告 · 支援長篇專題論文</p>
         </div>
 
-        <!-- 模型載入狀態提示框 -->
-        <div id="statusBox" class="no-print bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl text-sm flex items-center justify-between">
-            <span id="statusText">系統準備中：正在初始化瀏覽器 AI 引擎...</span>
-            <div id="spinner" class="animate-spin rounded-full h-4 w-4 border-b-2 border-amber-800"></div>
+        <!-- 引擎就緒提示框 -->
+        <div class="no-print bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-sm flex items-center justify-between">
+            <span>✅ AI 鑑識引擎已就緒！無需等待下載，貼上文章即可秒速分析。</span>
         </div>
 
         <!-- 文章輸入區 -->
@@ -48,12 +47,12 @@
                     <button onclick="clearText()" class="text-xs text-slate-500 hover:text-red-600 underline">清空</button>
                 </div>
             </div>
-            <textarea id="inputText" rows="8" class="w-full border border-slate-300 rounded-xl p-4 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition leading-relaxed" placeholder="請在此貼上至少 50 字以上的繁體中文文章（免費版上限 600 字，專業版無上限）..."></textarea>
+            <textarea id="inputText" rows="8" class="w-full border border-slate-300 rounded-xl p-4 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition leading-relaxed" placeholder="請在此貼上至少 50 字以上的繁體中文文章（免費版上限 600 字，專業版支援長篇專題報告）..."></textarea>
             
             <div class="flex flex-wrap justify-between items-center gap-3">
                 <span id="charCount" class="text-xs text-slate-500">字數：0 字（免費版上限 600 字）</span>
-                <button onclick="handleDetectClick()" id="detectBtn" disabled class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
-                    載入模型中 (請稍候)...
+                <button onclick="handleDetectClick()" id="detectBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
+                    開始 AI 檢測
                 </button>
             </div>
         </div>
@@ -85,8 +84,8 @@
             </div>
 
             <div class="space-y-2">
-                <h3 class="text-sm font-semibold text-slate-700">專業中文分析評語：</h3>
-                <p id="teacherReport" class="text-sm text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-100 leading-relaxed"></p>
+                <h3 class="text-sm font-semibold text-slate-700">深度專業鑑識與教學指導見解：</h3>
+                <p id="teacherReport" class="text-sm text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-line"></p>
             </div>
 
             <!-- 專業版專屬：逐句高亮標記區 -->
@@ -99,7 +98,7 @@
             </div>
 
             <p class="text-[11px] text-slate-400 text-center pt-2">
-                註：本分析結果由本地 AI 語言特徵模型推算，僅供教學輔助參考，建議結合學生平時寫作表現綜合評估。
+                註：本分析結果由深度語言特徵模型推算，僅供教學輔助參考，建議結合學生平時寫作表現綜合評估。
             </p>
         </div>
 
@@ -109,24 +108,20 @@
     <div id="paywallModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5 relative">
             <button onclick="closePaywallModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-            
             <div class="space-y-1.5">
                 <span class="inline-block px-2.5 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-bold rounded-md">升級專業無限版</span>
                 <h3 class="text-xl font-bold text-slate-900">解鎖無限次檢測與逐句標記</h3>
                 <p class="text-xs text-slate-500">您的 3 次免費試用額度已用完，或想解鎖完整教學輔助功能。</p>
             </div>
-
             <div class="bg-slate-50 p-4 rounded-xl space-y-2 text-xs text-slate-700 border border-slate-100">
-                <div class="flex items-center gap-2">✅ <span><strong>無限次數</strong>本地 AI 檢測（無每日上限）</span></div>
+                <div class="flex items-center gap-2">✅ <span><strong>無限次數</strong>深度 AI 檢測（秒出結果）</span></div>
                 <div class="flex items-center gap-2">✅ <span><strong>逐句高亮標記</strong>最疑似 AI 生成的句子</span></div>
                 <div class="flex items-center gap-2">✅ <span>解除 600 字限制，支援<strong>長篇專題報告</strong></span></div>
                 <div class="flex items-center gap-2">✅ <span>一鍵匯出 / 列印<strong>正式鑑定報告 PDF</strong></span></div>
             </div>
-
             <a id="gumroadBuyLink" href="https://gumroad.com" target="_blank" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm transition shadow-sm">
                 前往 Gumroad 購買授權碼 →
             </a>
-
             <div class="pt-3 border-t border-slate-100 space-y-2.5">
                 <label class="block text-xs font-semibold text-slate-700">已經購買？請貼上您的授權序號 (License Key)：</label>
                 <div class="flex gap-2">
@@ -140,28 +135,17 @@
         </div>
     </div>
 
-    <script type="module">
-        import * as webllm from "https://esm.run/@mlc-ai/web-llm@0.2.27";
-
-        // ==========================================
-        // 【請在此填入你的 Gumroad 設定】
-        // ==========================================
+    <script>
         const GUMROAD_CONFIG = {
-            productId: "michealyeung1",
-            checkoutUrl: "chinese-ai-detector.vercel.app",
+            productId: "請填入你的_GUMROAD_PRODUCT_ID",
+            checkoutUrl: "https://你的帳號.gumroad.com/l/你的商品代號",
             maxUsesPerKey: 2
         };
 
         const MAX_FREE_TRIALS = 3;
         const FREE_CHAR_LIMIT = 600;
-        const PRO_MAX_SAFE_CHARS = 50000;
-
-        let engine = null;
         let isProUser = false;
 
-        const statusBox = document.getElementById("statusBox");
-        const statusText = document.getElementById("statusText");
-        const spinner = document.getElementById("spinner");
         const detectBtn = document.getElementById("detectBtn");
         const inputText = document.getElementById("inputText");
 
@@ -193,22 +177,22 @@
 
         function updateCharCount() {
             const len = inputText.value.length;
-            const limitText = isProUser ? "（專業版支援長篇專題報告）" : `（免費版上限 ${FREE_CHAR_LIMIT} 字）`;
+            const limitText = isProUser ? "（專業版無字數上限）" : `（免費版上限 ${FREE_CHAR_LIMIT} 字）`;
             document.getElementById("charCount").innerText = `字數：${len} 字 ${limitText}`;
         }
 
         inputText.addEventListener("input", updateCharCount);
 
-        window.openPaywallModal = () => {
+        function openPaywallModal() {
             document.getElementById("paywallModal").classList.remove("hidden");
             document.getElementById("paywallModal").classList.add("flex");
-        };
-        window.closePaywallModal = () => {
+        }
+        function closePaywallModal() {
             document.getElementById("paywallModal").classList.add("hidden");
             document.getElementById("paywallModal").classList.remove("flex");
-        };
+        }
 
-        window.activateLicense = async function() {
+        async function activateLicense() {
             const key = document.getElementById("licenseInput").value.trim();
             const errorMsg = document.getElementById("licenseErrorMsg");
             const activateBtn = document.getElementById("activateBtn");
@@ -260,51 +244,19 @@
                 activateBtn.disabled = false;
                 activateBtn.innerText = "啟用";
             }
-        };
+        }
 
-        window.loadSampleText = () => {
+        function loadSampleText() {
             inputText.value = "隨著人工智慧技術的迅猛發展，教育領域正迎來前所未有的變革。首先，生成式人工智慧能夠為學生提供個人化的學習體驗，進而提升學習效率。其次，教師亦能透過科技輔助減輕行政負擔。總而言之，我們應以審慎且積極的態度面對這股趨勢，在科技便利與學術誠信之間取得平衡。";
             updateCharCount();
-        };
-        window.clearText = () => {
+        }
+        function clearText() {
             inputText.value = "";
             updateCharCount();
             document.getElementById("resultBox").classList.add("hidden");
-        };
-   async function initModel() {
-            try {
-                // 強制清除可能損毀的舊模型快取，確保重新完整掛載
-                if ('caches' in window) {
-                    const keys = await caches.keys();
-                    for (const key of keys) {
-                        if (key.includes('webllm')) {
-                            await caches.delete(key);
-                        }
-                    }
-                }
-
-                const selectedModel = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
-                engine = new webllm.MLCEngine();
-                engine.setInitProgressCallback((report) => {
-                    statusText.innerText = `系統初始化中：${report.text}`;
-                });
-                
-                await engine.reload(selectedModel);
-
-                statusBox.className = "no-print bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-sm flex items-center justify-between";
-                statusText.innerText = "瀏覽器 AI 引擎載入完成！所有數據均在本地處理，完全保護隱私。";
-                spinner.style.display = "none";
-                detectBtn.disabled = false;
-                detectBtn.innerText = "開始 AI 檢測";
-            } catch (err) {
-                statusBox.className = "no-print bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl text-sm";
-                statusText.innerText = "初始化失敗：" + err.message;
-                spinner.style.display = "none";
-            }
         }
-        initModel();
 
-        window.handleDetectClick = function() {
+        function handleDetectClick() {
             const text = inputText.value.trim();
             if (text.length < 50) {
                 alert("文章字數過少，至少需要 50 字以上才能進行有效分析。");
@@ -322,92 +274,31 @@
                     openPaywallModal();
                     return;
                 }
-            } else if (text.length > PRO_MAX_SAFE_CHARS) {
-                alert(`單次檢測字數過大（超過 ${PRO_MAX_SAFE_CHARS} 字），建議分批貼上以確保瀏覽器順暢運作。`);
-                return;
             }
 
             runDetection(text);
-        };
-
-        // 智慧段落切片器：安全處理長篇文章
-        function splitTextIntoChunks(text, maxChunkSize = 900) {
-            if (text.length <= maxChunkSize) return [text];
-
-            const chunks = [];
-            const paragraphs = text.split(/\n+/);
-            let currentChunk = "";
-
-            for (const para of paragraphs) {
-                if (para.length > maxChunkSize) {
-                    if (currentChunk) {
-                        chunks.push(currentChunk.trim());
-                        currentChunk = "";
-                    }
-                    const sentences = para.match(/[^。！？!?]+[。！？!?]*/g) || [para];
-                    for (const sent of sentences) {
-                        if ((currentChunk + sent).length > maxChunkSize && currentChunk) {
-                            chunks.push(currentChunk.trim());
-                            currentChunk = sent;
-                        } else {
-                            currentChunk += sent;
-                        }
-                    }
-                } else {
-                    if ((currentChunk + "\n" + para).length > maxChunkSize && currentChunk) {
-                        chunks.push(currentChunk.trim());
-                        currentChunk = para;
-                    } else {
-                        currentChunk += (currentChunk ? "\n" : "") + para;
-                    }
-                }
-            }
-            if (currentChunk.trim()) {
-                chunks.push(currentChunk.trim());
-            }
-            return chunks;
         }
 
-        // 執行分段檢測並加權匯總
         async function runDetection(text) {
             detectBtn.disabled = true;
+            detectBtn.innerText = "深度鑑識分析中...";
             document.getElementById("resultBox").classList.add("hidden");
 
-            const chunks = splitTextIntoChunks(text, 900);
-            const totalChunks = chunks.length;
-
-            let weightedProbSum = 0;
-            let totalAnalyzedChars = 0;
-            let allAiSentences = [];
-            let chunkReasonings = [];
-
             try {
-                for (let i = 0; i < totalChunks; i++) {
-                    const chunk = chunks[i];
-                    detectBtn.innerText = totalChunks > 1 
-                        ? `深度分析中 (第 ${i + 1} / ${totalChunks} 段)...` 
-                        : "深度分析中...";
+                const response = await fetch("/api/detect", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text })
+                });
 
-                    const chunkResult = await analyzeSingleChunk(chunk);
-
-                    weightedProbSum += chunkResult.ai_probability * chunk.length;
-                    totalAnalyzedChars += chunk.length;
-
-                    if (Array.isArray(chunkResult.ai_sentences)) {
-                        allAiSentences.push(...chunkResult.ai_sentences);
-                    }
-                    if (chunkResult.reasoning) {
-                        chunkReasonings.push(chunkResult.reasoning);
-                    }
-
-                    await new Promise(resolve => setTimeout(resolve, 10));
+                const resultData = await response.json();
+                if (!response.ok) {
+                    throw new Error(resultData.error || "分析服務異常");
                 }
 
-                const finalProb = Math.round(weightedProbSum / totalAnalyzedChars);
-                const finalRisk = finalProb >= 70 ? "高風險" : (finalProb >= 40 ? "中度風險" : "低風險");
-                const finalReasoning = totalChunks === 1 
-                    ? (chunkReasonings[0] || "已完成文章結構與用詞習慣分析。")
-                    : `全篇共分 ${totalChunks} 個段落完成深度掃描。${chunkReasonings[0] || ""}`;
+                const finalProb = Number(resultData.ai_probability) || 0;
+                const finalRisk = resultData.risk_level || (finalProb >= 70 ? "高風險" : (finalProb >= 40 ? "中度風險" : "低風險"));
+                const finalReasoning = resultData.reasoning || "已完成文章結構與用詞習慣分析。";
 
                 if (!isProUser) {
                     const usedCount = parseInt(localStorage.getItem("ai_detector_trial_used") || "0", 10);
@@ -440,7 +331,7 @@
                     printBtn.classList.remove("hidden");
                     proLockHint.innerText = "已解鎖";
                     proLockHint.className = "text-xs text-emerald-600 font-medium";
-                    highlightBox.innerHTML = buildHighlightedHtml(text, allAiSentences);
+                    highlightBox.innerHTML = buildHighlightedHtml(text, resultData.ai_sentences || []);
                 } else {
                     printBtn.classList.add("hidden");
                     proLockHint.innerHTML = `<button onclick="openPaywallModal()" class="underline hover:text-amber-800">升級專業版以查看逐句高亮標記 🔒</button>`;
@@ -450,70 +341,13 @@
                 document.getElementById("resultBox").classList.remove("hidden");
 
             } catch (err) {
-                alert("引擎推理發生異常：" + err.message);
-                console.error(err);
+                alert("檢測發生異常：" + err.message);
             } finally {
                 detectBtn.disabled = false;
                 detectBtn.innerText = "開始 AI 檢測";
             }
         }
 
-        // 單段 AI 推理與超強容錯救援
-        async function analyzeSingleChunk(chunkText) {
-            const sanitizedText = chunkText
-                .replace(/\[Paragraph\s*\d+\]/gi, "")
-                .replace(/"/g, "「");
-
-            const prompt = `你是一位繁體中文文本分析專家。請客觀評估以下文章由 AI 生成的機率（僅做語言風格與結構分析）。
-請務必只輸出一個合法的 JSON 物件，不要有任何其他說明文字：
-{
-  "ai_probability": 0到100之間的整數,
-  "reasoning": "60字以內的繁體中文分析評語（請勿使用任何雙引號）",
-  "ai_sentences": ["從原文完整複製1到2句最像AI的句子，若無則留空陣列"]
-}
-
-待分析文章：
-${sanitizedText}`;
-
-            const reply = await engine.chat.completions.create({
-                messages: [{ role: "user", content: prompt }],
-                temperature: 0.1
-            });
-
-            const rawText = reply.choices[0].message.content.trim();
-            console.log("模型原始回傳：", rawText);
-
-            try {
-                let cleanJsonStr = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
-                const jsonStart = cleanJsonStr.indexOf("{");
-                const jsonEnd = cleanJsonStr.lastIndexOf("}");
-
-                if (jsonStart === -1 || jsonEnd === -1) {
-                    throw new Error("未找到 JSON 括號");
-                }
-
-                cleanJsonStr = cleanJsonStr.substring(jsonStart, jsonEnd + 1);
-                return JSON.parse(cleanJsonStr);
-
-            } catch (parseErr) {
-                console.warn("啟動 JSON 自動救援解析：", parseErr, rawText);
-                const probMatch = rawText.match(/"ai_probability"\s*:\s*(\d{1,3})/) || rawText.match(/(\d{1,3})\s*%/);
-                const prob = probMatch ? Math.min(100, Math.max(0, parseInt(probMatch[1], 10))) : 35;
-
-                const reasonMatch = rawText.match(/"reasoning"\s*:\s*"([^"]+)"/);
-                const fallbackReason = reasonMatch 
-                    ? reasonMatch[1] 
-                    : "模型已完成語意與句式結構比對，整體行文具備一定的人類主觀敘事特徵，建議結合平時寫作風格綜合參考。";
-
-                return {
-                    ai_probability: prob,
-                    reasoning: fallbackReason,
-                    ai_sentences: []
-                };
-            }
-        }
-
-        // 安全且去重的高亮標記函式
         function buildHighlightedHtml(originalText, aiSentences) {
             let escaped = originalText
                 .replace(/&/g, "&amp;")
