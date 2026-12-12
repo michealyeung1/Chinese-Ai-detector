@@ -47,10 +47,10 @@
                     <button onclick="clearText()" class="text-xs text-slate-500 hover:text-red-600 underline">清空</button>
                 </div>
             </div>
-            <textarea id="inputText" rows="8" class="w-full border border-slate-300 rounded-xl p-4 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition leading-relaxed" placeholder="請在此貼上至少 50 字以上的繁體中文文章（免費版上限 600 字，專業版支援長篇專題報告）..."></textarea>
+            <textarea id="inputText" rows="8" class="w-full border border-slate-300 rounded-xl p-4 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition leading-relaxed" placeholder="請在此貼上至少 50 字以上的繁體中文文章（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
             
             <div class="flex flex-wrap justify-between items-center gap-3">
-                <span id="charCount" class="text-xs text-slate-500">字數：0 字（免費版上限 600 字）</span>
+                <span id="charCount" class="text-xs text-slate-500">字數：0 字（免費版上限 2000 字）</span>
                 <button onclick="handleDetectClick()" id="detectBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
                     開始 AI 檢測
                 </button>
@@ -143,7 +143,7 @@
         };
 
         const MAX_FREE_TRIALS = 25;
-        const FREE_CHAR_LIMIT = 600;
+        const FREE_CHAR_LIMIT = 2000;
         let isProUser = false;
 
         const detectBtn = document.getElementById("detectBtn");
