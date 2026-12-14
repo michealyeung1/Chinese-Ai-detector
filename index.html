@@ -180,7 +180,6 @@
     const MAX_PRO_CHARS = 10000;
     const DAILY_FREE_TRIALS = 3;
 
-    // 暫存待送出給視覺 AI 辨識的圖片 Base64 陣列（最多 4 頁，避免超過 Vercel 4.5MB 請求上限）
     let pendingVisionImages = [];
 
     document.getElementById('buyProLink').href = GUMROAD_CONFIG.checkoutUrl;
@@ -223,7 +222,6 @@
     }
 
     function onManualTextEdit() {
-        // 若使用者手動改打純文字，清除圖片視覺模式狀態
         if (pendingVisionImages.length > 0 && document.getElementById('articleInput').value.trim().length > 0) {
             pendingVisionImages = [];
             document.getElementById('visionPreviewStrip').classList.add('hidden');
@@ -263,8 +261,7 @@
         strip.classList.remove('hidden');
     }
 
-    // 將單張圖片等比例壓縮為適合視覺模型讀取的清晰 JPEG（寬度上限 1400px，兼顧手寫清晰度與傳輸速度）
-    function compressImageDataUrl(dataUrl, maxWidth = 1400, quality = 0.82) {
+    function compressImageDataUrl(dataUrl, maxWidth = 1100, quality = 0.78) {
         return new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {
@@ -282,7 +279,6 @@
         });
     }
 
-    // 處理 PDF 上傳：自動區分「電腦純文字 PDF」與「手寫掃描圖片 PDF」
     async function handlePdfUpload(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -308,7 +304,6 @@
 
             const cleanedText = extractedText.replace(/\n{3,}/g, '\n\n').trim();
 
-            // 情況 A：電腦排版純文字 PDF（可直接提取出清晰文字）
             if (cleanedText.length >= 50) {
                 pendingVisionImages = [];
                 document.getElementById('visionPreviewStrip').classList.add('hidden');
@@ -324,20 +319,20 @@
                 return;
             }
 
-            // 情況 B：掃描圖片版 / 學生手寫稿紙 PDF -> 自動渲染為高清頁面圖像交由視覺 AI 辨識
-            const pagesToRender = Math.min(pdf.numPages, 4);
-            banner.textContent = `🔍 偵測到「${file.name}」為掃描/手寫稿紙 PDF（共 ${pdf.numPages} 頁），正在轉換前 ${pagesToRender} 頁高清影像供 AI 視覺引擎直接讀取...`;
+            // 掃描/手寫稿紙 PDF：轉為適當解析度 JPEG（避免單張過大）
+            const pagesToRender = Math.min(pdf.numPages, 6);
+            banner.textContent = `🔍 偵測到「${file.name}」為手寫掃描 PDF（共 ${pdf.numPages} 頁），正在準備前 ${pagesToRender} 頁影像...`;
 
             const pageImages = [];
             for (let pageNum = 1; pageNum <= pagesToRender; pageNum++) {
                 const page = await pdf.getPage(pageNum);
-                const viewport = page.getViewport({ scale: 1.8 });
+                const viewport = page.getViewport({ scale: 1.4 });
                 const canvas = document.createElement('canvas');
                 canvas.width = viewport.width;
                 canvas.height = viewport.height;
                 const ctx = canvas.getContext('2d');
                 await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-                pageImages.push(canvas.toDataURL('image/jpeg', 0.82));
+                pageImages.push(canvas.toDataURL('image/jpeg', 0.78));
             }
 
             pendingVisionImages = pageImages;
@@ -347,7 +342,7 @@
 
             banner.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-800');
             banner.classList.add('bg-purple-50', 'border-purple-200', 'text-purple-900');
-            banner.textContent = `✅ 已載入「${file.name}」的 ${pagesToRender} 頁高清手寫影像！為避免傳統 OCR 把方格稿紙辨識成亂碼，點擊「開始 AI 檢測」後將直接由多模態視覺 AI 精準讀取手寫文字並完成鑑識。`;
+            banner.textContent = `✅ 已載入「${file.name}」的 ${pagesToRender} 頁手寫影像！點擊「開始 AI 檢測」後，系統將逐頁由視覺 AI 精準轉錄手寫文字並進行鑑識。`;
         } catch (err) {
             banner.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-800');
             banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
@@ -358,15 +353,14 @@
         }
     }
 
-    // 處理直接上傳作業照片
     async function handleImageUpload(event) {
-        const files = Array.from(event.target.files).slice(0, 4);
+        const files = Array.from(event.target.files).slice(0, 6);
         if (files.length === 0) return;
 
         const banner = document.getElementById('pdfStatusBanner');
         banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
         banner.classList.add('bg-purple-50', 'border-purple-200', 'text-purple-900');
-        banner.textContent = `⏳ 正在最佳化 ${files.length} 張作業照片供視覺 AI 辨識...`;
+        banner.textContent = `⏳ 正在最佳化 ${files.length} 張作業照片...`;
 
         try {
             const compressedImages = [];
@@ -384,7 +378,7 @@
             document.getElementById('articleInput').value = '';
             renderVisionPreviews(compressedImages);
             updateCharCount();
-            banner.textContent = `✅ 已載入 ${compressedImages.length} 張手寫作業照片！點擊「開始 AI 檢測」將由視覺 AI 直接讀取手寫字跡並分析。`;
+            banner.textContent = `✅ 已載入 ${compressedImages.length} 張手寫作業照片！點擊「開始 AI 檢測」將逐張辨識手寫字跡並分析。`;
         } catch (err) {
             banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
             banner.textContent = `❌ 圖片載入失敗：${err.message}`;
@@ -436,7 +430,7 @@
     }
 
     async function startDetection() {
-        const text = document.getElementById('articleInput').value.trim();
+        let text = document.getElementById('articleInput').value.trim();
         const hasImages = pendingVisionImages.length > 0;
         const pro = isProUser();
         const charLimit = pro ? MAX_PRO_CHARS : MAX_FREE_CHARS;
@@ -455,17 +449,65 @@
         }
 
         const btn = document.getElementById('detectBtn');
+        const banner = document.getElementById('pdfStatusBanner');
         const originalText = btn.textContent;
         btn.disabled = true;
-        btn.textContent = hasImages ? '視覺 AI 辨識手寫字與分析中（約 5-10 秒）...' : '深度語境分析中...';
 
         try {
+            // 步驟 1：若有手寫影像，逐頁呼叫後端視覺轉錄（每次只傳 1 張，100% 避免大圖報錯）
+            if (hasImages) {
+                let combinedTranscript = '';
+                const totalPages = pendingVisionImages.length;
+
+                for (let i = 0; i < totalPages; i++) {
+                    btn.textContent = `正在辨識第 ${i + 1} / ${totalPages} 頁手寫字...`;
+                    banner.classList.remove('hidden');
+                    banner.textContent = `⏳ 視覺 AI 正在逐字轉錄第 ${i + 1} / ${totalPages} 頁手寫稿紙，請稍候...`;
+
+                    const ocrRes = await fetch('/api/detect', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            mode: 'ocr',
+                            image: pendingVisionImages[i],
+                            licenseKey: localStorage.getItem('ai_detector_pro_key') || ''
+                        })
+                    });
+
+                    const ocrData = await ocrRes.json();
+                    if (!ocrRes.ok) {
+                        throw new Error(`第 ${i + 1} 頁手寫辨識失敗：${ocrData.error || '請重試'}`);
+                    }
+
+                    if (ocrData.extracted_text) {
+                        combinedTranscript += ocrData.extracted_text + '\n\n';
+                        document.getElementById('articleInput').value = combinedTranscript.trim();
+                    }
+                }
+
+                text = combinedTranscript.trim();
+                pendingVisionImages = [];
+                document.getElementById('visionPreviewStrip').classList.add('hidden');
+                updateCharCount();
+
+                if (text.length < 50) {
+                    throw new Error('手寫圖片辨識出的有效文字不足 50 字，請確認照片光線清晰。');
+                }
+                if (text.length > charLimit) {
+                    banner.textContent = `✅ 已完成全部手寫轉錄（共 ${text.length} 字），但超過目前方案上限（${charLimit} 字），請刪減部分內容或升級專業版後再按檢測。`;
+                    return;
+                }
+
+                banner.textContent = `✅ 已完成全部手寫轉錄（共 ${text.length} 字），正在進行深度 AI 寫作痕跡鑑識...`;
+            }
+
+            // 步驟 2：對完整文章進行 AI 寫作痕跡鑑識
+            btn.textContent = '深度語境分析中...';
             const response = await fetch('/api/detect', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     text: text,
-                    images: hasImages ? pendingVisionImages : [],
                     licenseKey: localStorage.getItem('ai_detector_pro_key') || ''
                 })
             });
@@ -490,17 +532,7 @@
                 updatePlanUI();
             }
 
-            // 如果是圖片辨識模式，將 AI 精準轉錄出來的手寫全文填入輸入框並顯示在報告中
-            const finalArticleText = (hasImages && data.extracted_text) ? data.extracted_text : text;
-            if (hasImages && data.extracted_text) {
-                document.getElementById('articleInput').value = data.extracted_text;
-                pendingVisionImages = [];
-                document.getElementById('visionPreviewStrip').classList.add('hidden');
-                document.getElementById('pdfStatusBanner').textContent = `✅ 視覺 AI 已成功辨識手寫稿紙全文（共 ${data.extracted_text.length} 字），請見下方分析報告。`;
-                updateCharCount();
-            }
-
-            renderResult(finalArticleText, data, pro);
+            renderResult(text, data, pro);
         } catch (err) {
             alert('檢測發生異常：' + err.message);
         } finally {
