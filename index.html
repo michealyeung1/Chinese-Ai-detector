@@ -3,378 +3,483 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中文學生作業 AI 使用度檢測儀 (專業版)</title>
+    <title>中文學生作業 AI 使用度檢測儀 | 繁體中文教學語境專用</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 PDF.js 支援直接上傳 PDF 學生作業提取文字 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
+    <!-- Cloudflare Web Analytics 訪客統計腳本（請替換為你的真實 Token） -->
+    <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "16d2cc7b43a946e5820580ecddafb03a"}'></script>
     <style>
         @media print {
             .no-print { display: none !important; }
             body { background: white !important; padding: 0 !important; }
-            #resultBox { box-shadow: none !important; border: none !important; }
         }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen py-8 px-4 text-slate-800">
-    <div class="max-w-3xl mx-auto space-y-6">
 
-        <!-- 頂部狀態與授權列 -->
-        <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl shadow-sm border border-slate-200">
-            <div class="flex items-center gap-2">
-                <span id="planBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">免費試用版</span>
-                <span id="trialCounterText" class="text-xs text-slate-600 font-medium">剩餘免費檢測：25 / 25 次</span>
+<div class="max-w-3xl mx-auto space-y-6">
+    <!-- 頂部狀態與付費升級列 -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2">
+            <span id="planBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">免費試用版</span>
+            <span id="trialCounterText" class="text-xs text-slate-600 font-medium">每日免費檢測：3 / 3 次（防無痕保護已啟用）</span>
+        </div>
+        <button id="openPaywallBtn" onclick="openPaywallModal()" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
+            升級無限版 / 輸入序號
+        </button>
+    </div>
+
+    <!-- 標題區 -->
+    <div class="text-center space-y-2">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">中文學生作業 AI 使用度檢測儀</h1>
+        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 秒速出報告 · 支援 PDF 作業直接匯入</p>
+    </div>
+
+    <!-- 引擎狀態提示 -->
+    <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-2 text-xs sm:text-sm text-emerald-800 no-print">
+        <span>✅ AI 鑑識引擎已就緒！可直接貼上文章或匯入 PDF 檔案進行分析。</span>
+    </div>
+
+    <!-- 主輸入區 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上學生的文章內容，或上傳 PDF 作業：</label>
+            <div class="flex items-center gap-3 text-xs">
+                <!-- 隱藏的 PDF 檔案選擇器 -->
+                <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)">
+                <button type="button" onclick="document.getElementById('pdfFileInput').click()" id="uploadPdfBtn" class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-medium transition flex items-center gap-1">
+                    <span>📄 上傳 PDF</span>
+                </button>
+                <button type="button" onclick="loadSampleText()" class="text-blue-600 hover:underline font-medium">載入測試範例</button>
+                <button type="button" onclick="clearInput()" class="text-slate-400 hover:text-slate-600">清空</button>
             </div>
-            <button onclick="openPaywallModal()" id="upgradeHeaderBtn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-1.5 rounded-lg transition">
-                升級無限版 / 輸入序號
+        </div>
+
+        <!-- PDF 解析進度提示列 -->
+        <div id="pdfStatusBanner" class="hidden bg-blue-50 border border-blue-200 text-blue-800 text-xs px-3 py-2 rounded-lg"></div>
+
+        <textarea id="articleInput" rows="8" oninput="updateCharCount()"
+            class="w-full rounded-xl border border-slate-200 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
+            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」自動匯入文字（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <span id="charCountText" class="text-xs text-slate-500">字數：0 字（免費版上限 2000 字）</span>
+            <button id="detectBtn" onclick="startDetection()"
+                class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+                開始 AI 檢測
+            </button>
+        </div>
+    </div>
+
+    <!-- 檢測結果區 -->
+    <div id="resultSection" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">AI 文本鑑識分析報告</h2>
+                <p id="reportTimestamp" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+            <button id="printBtn" onclick="window.print()" class="hidden no-print px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium transition">
+                🖨️ 列印 / 存為 PDF 舉證報告
             </button>
         </div>
 
-        <!-- 標題區 -->
-        <div class="text-center space-y-2">
-            <h1 class="text-3xl font-bold text-slate-900">中文學生作業 AI 使用度檢測儀</h1>
-            <p class="text-sm text-slate-600">繁體中文語境深度鑑識引擎 · 秒速出報告 · 支援長篇專題論文</p>
-        </div>
-
-        <!-- 引擎就緒提示框 -->
-        <div class="no-print bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-sm flex items-center justify-between">
-            <span>✅ AI 鑑識引擎已就緒！無需等待下載，貼上文章即可秒速分析。</span>
-        </div>
-
-        <!-- 文章輸入區 -->
-        <div class="no-print bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between">
-                <label class="block text-sm font-semibold text-slate-700">請貼上學生的文章內容：</label>
-                <div class="flex gap-2">
-                    <button onclick="loadSampleText()" class="text-xs text-slate-500 hover:text-indigo-600 underline">載入測試範例</button>
-                    <button onclick="clearText()" class="text-xs text-slate-500 hover:text-red-600 underline">清空</button>
+        <!-- 風險分數卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                <span class="text-xs text-slate-500 font-medium">AI 生成疑似度</span>
+                <div class="mt-1 flex items-baseline gap-2">
+                    <span id="aiScoreText" class="text-3xl font-extrabold text-slate-900">0%</span>
+                    <span id="riskBadge" class="px-2 py-0.5 rounded text-xs font-semibold">低風險</span>
                 </div>
             </div>
-            <textarea id="inputText" rows="8" class="w-full border border-slate-300 rounded-xl p-4 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition leading-relaxed" placeholder="請在此貼上至少 50 字以上的繁體中文文章（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
-            
-            <div class="flex flex-wrap justify-between items-center gap-3">
-                <span id="charCount" class="text-xs text-slate-500">字數：0 字（免費版上限 2000 字）</span>
-                <button onclick="handleDetectClick()" id="detectBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
-                    開始 AI 檢測
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 flex flex-col justify-center">
+                <span class="text-xs text-slate-500 font-medium">鑑識結論參考</span>
+                <p id="summaryVerdict" class="text-sm font-semibold text-slate-800 mt-1">文章具備自然人類寫作特徵</p>
+            </div>
+        </div>
+
+        <!-- 深度評語 -->
+        <div class="space-y-2">
+            <h3 class="text-sm font-bold text-slate-800">語境與修辭深度點評（供教師訪談參考）</h3>
+            <div id="reasoningText" class="bg-amber-50/60 border border-amber-200/80 rounded-xl p-4 text-sm text-slate-700 leading-relaxed"></div>
+        </div>
+
+        <!-- 逐句標記區（專業版完整顯示，免費版顯示升級引導） -->
+        <div class="space-y-2">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-800">疑似 AI 生成段落標記</h3>
+                <span class="text-xs text-rose-600 font-medium">紅底標示為高疑似度句型</span>
+            </div>
+            <div id="highlightedArticleBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm leading-loose text-slate-700 whitespace-pre-wrap"></div>
+            <div id="proUpsellBanner" class="hidden no-print bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs text-indigo-900">
+                    <p class="font-bold">🔒 免費試用版僅顯示總體風險分析</p>
+                    <p class="mt-0.5 text-indigo-700">升級專業無限版即可解鎖「逐句紅字標記」、「10,000 字長文檢測」與「一鍵匯出 PDF 舉證報告」。</p>
+                </div>
+                <button onclick="openPaywallModal()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap">
+                    立即解鎖專業版
                 </button>
             </div>
         </div>
+    </div>
+</div>
 
-        <!-- 檢測結果顯示區 -->
-        <div id="resultBox" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6 hidden">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-800">智能分析鑑定報告</h2>
-                    <p id="reportTimestamp" class="text-xs text-slate-400 mt-0.5"></p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span id="riskBadge" class="px-3 py-1 rounded-full text-xs font-bold">-</span>
-                    <button onclick="window.print()" id="printBtn" class="no-print hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium transition">
-                        列印 / 存為 PDF
-                    </button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-                <div class="bg-slate-50 p-4 rounded-xl text-center border border-slate-100">
-                    <div id="aiScore" class="text-3xl font-extrabold text-slate-900">0%</div>
-                    <div class="text-xs text-slate-500 mt-1 font-medium">AI 生成綜合概率</div>
-                </div>
-                <div class="bg-slate-50 p-4 rounded-xl text-center border border-slate-100 flex flex-col justify-center">
-                    <div id="riskLevel" class="text-base font-bold text-slate-800">-</div>
-                    <div class="text-xs text-slate-500 mt-1 font-medium">風險評級</div>
-                </div>
-            </div>
-
-            <div class="space-y-2">
-                <h3 class="text-sm font-semibold text-slate-700">深度專業鑑識與教學指導見解：</h3>
-                <p id="teacherReport" class="text-sm text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-line"></p>
-            </div>
-
-            <!-- 專業版專屬：逐句高亮標記區 -->
-            <div id="proHighlightSection" class="space-y-2 pt-2 border-t border-slate-100">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-700">疑似 AI 生成句子標記（紅色底色）：</h3>
-                    <span id="proLockHint" class="text-xs text-amber-600 font-medium">專業版功能</span>
-                </div>
-                <div id="highlightedArticle" class="text-sm text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-100 leading-loose whitespace-pre-wrap"></div>
-            </div>
-
-            <p class="text-[11px] text-slate-400 text-center pt-2">
-                註：本分析結果由深度語言特徵模型推算，僅供教學輔助參考，建議結合學生平時寫作表現綜合評估。
-            </p>
+<!-- 付費與序號驗證彈窗 -->
+<div id="paywallModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-5 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-lg font-bold text-slate-900">升級專業無限版</h3>
+            <button onclick="closePaywallModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
         </div>
 
-    </div>
+        <div class="space-y-2 text-sm text-slate-600">
+            <p class="font-semibold text-slate-800">✨ 教師專業版完整權益：</p>
+            <ul class="list-disc list-inside space-y-1 text-xs text-slate-600">
+                <li>解除每日 3 次限制，全學期無限次批改檢測</li>
+                <li>單次字數上限提升至 10,000 字（支援長篇專題報告與 PDF）</li>
+                <li>完整解鎖「逐句紅色高亮標記」與「一鍵匯出 PDF 舉證報告」</li>
+            </ul>
+        </div>
 
-    <!-- 付費與序號驗證彈窗 (Paywall Modal) -->
-    <div id="paywallModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5 relative">
-            <button onclick="closePaywallModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-            <div class="space-y-1.5">
-                <span class="inline-block px-2.5 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-bold rounded-md">升級專業無限版</span>
-                <h3 class="text-xl font-bold text-slate-900">解鎖無限次檢測與逐句標記</h3>
-                <p class="text-xs text-slate-500">您的 3 次免費試用額度已用完，或想解鎖完整教學輔助功能。</p>
+        <a id="buyProLink" href="https://gumroad.com" target="_blank" rel="noopener noreferrer"
+           class="block w-full text-center py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+            前往 Gumroad 購買授權序號 →
+        </a>
+
+        <div class="border-t border-slate-100 pt-4 space-y-2">
+            <label class="block text-xs font-semibold text-slate-700">已購買？請輸入您的授權序號（License Key）：</label>
+            <div class="flex gap-2">
+                <input type="text" id="licenseKeyInput" placeholder="例如：XXXXXXXX-XXXXXXXX-XXXXXXXX"
+                       class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button onclick="verifyLicenseKey()" id="verifyKeyBtn"
+                        class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
+                    啟用
+                </button>
             </div>
-            <div class="bg-slate-50 p-4 rounded-xl space-y-2 text-xs text-slate-700 border border-slate-100">
-                <div class="flex items-center gap-2">✅ <span><strong>無限次數</strong>深度 AI 檢測（秒出結果）</span></div>
-                <div class="flex items-center gap-2">✅ <span><strong>逐句高亮標記</strong>最疑似 AI 生成的句子</span></div>
-                <div class="flex items-center gap-2">✅ <span>解除 600 字限制，支援<strong>長篇專題報告</strong></span></div>
-                <div class="flex items-center gap-2">✅ <span>一鍵匯出 / 列印<strong>正式鑑定報告 PDF</strong></span></div>
-            </div>
-            <a id="gumroadBuyLink" href="https://gumroad.com" target="_blank" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm transition shadow-sm">
-                前往 Gumroad 購買授權碼 →
-            </a>
-            <div class="pt-3 border-t border-slate-100 space-y-2.5">
-                <label class="block text-xs font-semibold text-slate-700">已經購買？請貼上您的授權序號 (License Key)：</label>
-                <div class="flex gap-2">
-                    <input type="text" id="licenseInput" placeholder="例如：A1B2C3D4-E5F6..." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    <button onclick="activateLicense()" id="activateBtn" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-semibold transition">
-                        啟用
-                    </button>
-                </div>
-                <p id="licenseErrorMsg" class="text-xs text-red-600 hidden"></p>
-            </div>
+            <p id="licenseStatusMsg" class="text-xs hidden"></p>
         </div>
     </div>
+</div>
 
-    <script>
-        const GUMROAD_CONFIG = {
-            productId: "michealyeung1",
-            checkoutUrl: "chinese-ai-detector.vercel.app",
-            maxUsesPerKey: 2
-        };
+<script>
+    // Gumroad 商店設定（上線收款前請填入真實 Product ID 與購買連結）
+    const GUMROAD_CONFIG = {
+        productId: 'YOUR_GUMROAD_PRODUCT_ID',
+        checkoutUrl: 'https://gumroad.com'
+    };
 
-        const MAX_FREE_TRIALS = 25;
-        const FREE_CHAR_LIMIT = 2000;
-        let isProUser = false;
+    const MAX_FREE_CHARS = 2000;
+    const MAX_PRO_CHARS = 10000;
+    const DAILY_FREE_TRIALS = 3;
 
-        const detectBtn = document.getElementById("detectBtn");
-        const inputText = document.getElementById("inputText");
+    document.getElementById('buyProLink').href = GUMROAD_CONFIG.checkoutUrl;
 
-        document.getElementById("gumroadBuyLink").href = GUMROAD_CONFIG.checkoutUrl;
-        checkProStatus();
+    function isProUser() {
+        const key = localStorage.getItem('ai_detector_pro_key');
+        return Boolean(key && key.trim().length >= 6);
+    }
 
-        function checkProStatus() {
-            const savedKey = localStorage.getItem("ai_detector_pro_key");
-            isProUser = Boolean(savedKey);
+    function getRemainingTrials() {
+        const today = new Date().toISOString().slice(0, 10);
+        const savedDate = localStorage.getItem('ai_detector_trial_date');
+        if (savedDate !== today) {
+            localStorage.setItem('ai_detector_trial_date', today);
+            localStorage.setItem('ai_detector_trials_left', DAILY_FREE_TRIALS.toString());
+            return DAILY_FREE_TRIALS;
+        }
+        const left = parseInt(localStorage.getItem('ai_detector_trials_left') ?? DAILY_FREE_TRIALS, 10);
+        return isNaN(left) ? DAILY_FREE_TRIALS : Math.max(0, left);
+    }
 
-            const planBadge = document.getElementById("planBadge");
-            const trialCounterText = document.getElementById("trialCounterText");
-            const upgradeHeaderBtn = document.getElementById("upgradeHeaderBtn");
+    function updatePlanUI() {
+        const badge = document.getElementById('planBadge');
+        const counterText = document.getElementById('trialCounterText');
+        const openBtn = document.getElementById('openPaywallBtn');
 
-            if (isProUser) {
-                planBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700";
-                planBadge.innerText = "✨ 專業無限版";
-                trialCounterText.innerText = "已解鎖無限次檢測 · 支援逐句標記與長文";
-                upgradeHeaderBtn.innerText = "已啟用授權";
-                upgradeHeaderBtn.disabled = true;
-                upgradeHeaderBtn.className = "text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg cursor-default";
+        if (isProUser()) {
+            badge.textContent = '✨ 專業無限版';
+            badge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-800';
+            counterText.textContent = '已啟用無限次檢測 · 單次上限 10,000 字';
+            openBtn.textContent = '管理授權序號';
+        } else {
+            const left = getRemainingTrials();
+            badge.textContent = '免費試用版';
+            badge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700';
+            counterText.textContent = `今日剩餘免費檢測：${left} / ${DAILY_FREE_TRIALS} 次`;
+            openBtn.textContent = '升級無限版 / 輸入序號';
+        }
+        updateCharCount();
+    }
+
+    function updateCharCount() {
+        const text = document.getElementById('articleInput').value;
+        const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
+        const label = isProUser() ? '專業版上限 10000 字' : '免費版上限 2000 字';
+        const countEl = document.getElementById('charCountText');
+        countEl.textContent = `字數：${text.length} 字（${label}）`;
+        if (text.length > limit) {
+            countEl.className = 'text-xs text-rose-600 font-semibold';
+        } else {
+            countEl.className = 'text-xs text-slate-500';
+        }
+    }
+
+    // 處理 PDF 上傳與純前端文字提取
+    async function handlePdfUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const banner = document.getElementById('pdfStatusBanner');
+        const uploadBtn = document.getElementById('uploadPdfBtn');
+        banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
+        banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+        banner.textContent = `⏳ 正在解析 PDF 檔案「${file.name}」，請稍候...`;
+        uploadBtn.disabled = true;
+
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let extractedText = '';
+
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const textContent = await page.getTextContent();
+                const pageText = textContent.items.map(item => item.str).join('');
+                extractedText += pageText + '\n\n';
+            }
+
+            const cleanedText = extractedText.replace(/\n{3,}/g, '\n\n').trim();
+            if (cleanedText.length < 20) {
+                throw new Error('此 PDF 似乎為掃描圖片版，無法提取文字，請改用可複製文字的 PDF 或直接貼上文章。');
+            }
+
+            document.getElementById('articleInput').value = cleanedText;
+            updateCharCount();
+
+            const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
+            if (cleanedText.length > limit) {
+                banner.textContent = `✅ 已成功從「${file.name}」（共 ${pdf.numPages} 頁）提取 ${cleanedText.length} 字，超過目前方案上限（${limit} 字），請刪減部分段落或升級專業版。`;
             } else {
-                const usedCount = parseInt(localStorage.getItem("ai_detector_trial_used") || "0", 10);
-                const remaining = Math.max(0, MAX_FREE_TRIALS - usedCount);
-                trialCounterText.innerText = `剩餘免費檢測：${remaining} / ${MAX_FREE_TRIALS} 次`;
+                banner.textContent = `✅ 已成功從「${file.name}」（共 ${pdf.numPages} 頁）提取 ${cleanedText.length} 字，現在可點擊「開始 AI 檢測」。`;
             }
-            updateCharCount();
+        } catch (err) {
+            banner.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-800');
+            banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+            banner.textContent = `❌ PDF 解析失敗：${err.message}`;
+        } finally {
+            uploadBtn.disabled = false;
+            event.target.value = ''; // 允許重複上傳同一檔案
         }
+    }
 
-        function updateCharCount() {
-            const len = inputText.value.length;
-            const limitText = isProUser ? "（專業版無字數上限）" : `（免費版上限 ${FREE_CHAR_LIMIT} 字）`;
-            document.getElementById("charCount").innerText = `字數：${len} 字 ${limitText}`;
-        }
+    function loadSampleText() {
+        document.getElementById('articleInput').value =
+            '隨著人工智慧技術的迅猛發展，教育領域正迎來前所未有的變革。首先，生成式人工智慧能夠為學生提供個人化的學習體驗，進而提升學習效率。其次，教師亦能透過科技輔助減輕行政負擔。總而言之，我們應以審慎且積極的態度面對這股趨勢，在科技便利與學術誠信之間取得平衡。';
+        document.getElementById('pdfStatusBanner').classList.add('hidden');
+        updateCharCount();
+    }
 
-        inputText.addEventListener("input", updateCharCount);
+    function clearInput() {
+        document.getElementById('articleInput').value = '';
+        document.getElementById('pdfStatusBanner').classList.add('hidden');
+        updateCharCount();
+    }
 
-        function openPaywallModal() {
-            document.getElementById("paywallModal").classList.remove("hidden");
-            document.getElementById("paywallModal").classList.add("flex");
-        }
-        function closePaywallModal() {
-            document.getElementById("paywallModal").classList.add("hidden");
-            document.getElementById("paywallModal").classList.remove("flex");
-        }
+    function buildHighlightedHtml(fullText, aiSentences) {
+        let escaped = fullText
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
 
-        async function activateLicense() {
-            const key = document.getElementById("licenseInput").value.trim();
-            const errorMsg = document.getElementById("licenseErrorMsg");
-            const activateBtn = document.getElementById("activateBtn");
-
-            if (!key) {
-                errorMsg.innerText = "請輸入授權序號。";
-                errorMsg.classList.remove("hidden");
-                return;
-            }
-
-            errorMsg.classList.add("hidden");
-            activateBtn.disabled = true;
-            activateBtn.innerText = "驗證中...";
-
-            try {
-                const bodyParams = new URLSearchParams({
-                    product_id: GUMROAD_CONFIG.productId,
-                    license_key: key,
-                    increment_uses_count: GUMROAD_CONFIG.maxUsesPerKey > 0 ? "true" : "false"
-                });
-
-                const response = await fetch("https://api.gumroad.com/v2/licenses/verify", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                    body: bodyParams
-                });
-
-                const data = await response.json();
-
-                if (data.success && !data.purchase.refunded && !data.purchase.chargebacked) {
-                    if (data.purchase.subscription_ended_at || data.purchase.subscription_cancelled_at) {
-                        throw new Error("此訂閱已到期或取消，請重新續訂。");
-                    }
-                    if (GUMROAD_CONFIG.maxUsesPerKey > 0 && data.uses > GUMROAD_CONFIG.maxUsesPerKey) {
-                        throw new Error(`此序號已超過最多 ${GUMROAD_CONFIG.maxUsesPerKey} 台裝置的使用上限。`);
-                    }
-
-                    localStorage.setItem("ai_detector_pro_key", key);
-                    checkProStatus();
-                    closePaywallModal();
-                    alert("🎉 授權驗證成功！已為您解鎖專業無限版。");
-                } else {
-                    throw new Error("無效的授權序號，請確認是否複製完整。");
-                }
-            } catch (err) {
-                errorMsg.innerText = err.message || "驗證連線失敗，請檢查網路後重試。";
-                errorMsg.classList.remove("hidden");
-            } finally {
-                activateBtn.disabled = false;
-                activateBtn.innerText = "啟用";
-            }
-        }
-
-        function loadSampleText() {
-            inputText.value = "隨著人工智慧技術的迅猛發展，教育領域正迎來前所未有的變革。首先，生成式人工智慧能夠為學生提供個人化的學習體驗，進而提升學習效率。其次，教師亦能透過科技輔助減輕行政負擔。總而言之，我們應以審慎且積極的態度面對這股趨勢，在科技便利與學術誠信之間取得平衡。";
-            updateCharCount();
-        }
-        function clearText() {
-            inputText.value = "";
-            updateCharCount();
-            document.getElementById("resultBox").classList.add("hidden");
-        }
-
-        function handleDetectClick() {
-            const text = inputText.value.trim();
-            if (text.length < 50) {
-                alert("文章字數過少，至少需要 50 字以上才能進行有效分析。");
-                return;
-            }
-
-            if (!isProUser) {
-                const usedCount = parseInt(localStorage.getItem("ai_detector_trial_used") || "0", 10);
-                if (usedCount >= MAX_FREE_TRIALS) {
-                    openPaywallModal();
-                    return;
-                }
-                if (text.length > FREE_CHAR_LIMIT) {
-                    alert(`免費試用版單次上限為 ${FREE_CHAR_LIMIT} 字（目前 ${text.length} 字）。請縮短文章或升級專業無限版！`);
-                    openPaywallModal();
-                    return;
-                }
-            }
-
-            runDetection(text);
-        }
-
-        async function runDetection(text) {
-            detectBtn.disabled = true;
-            detectBtn.innerText = "深度鑑識分析中...";
-            document.getElementById("resultBox").classList.add("hidden");
-
-            try {
-                const response = await fetch("/api/detect", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ text })
-                });
-
-                const resultData = await response.json();
-                if (!response.ok) {
-                    throw new Error(resultData.error || "分析服務異常");
-                }
-
-                const finalProb = Number(resultData.ai_probability) || 0;
-                const finalRisk = resultData.risk_level || (finalProb >= 70 ? "高風險" : (finalProb >= 40 ? "中度風險" : "低風險"));
-                const finalReasoning = resultData.reasoning || "已完成文章結構與用詞習慣分析。";
-
-                if (!isProUser) {
-                    const usedCount = parseInt(localStorage.getItem("ai_detector_trial_used") || "0", 10);
-                    localStorage.setItem("ai_detector_trial_used", String(usedCount + 1));
-                    checkProStatus();
-                }
-
-                document.getElementById("reportTimestamp").innerText = `檢測時間：${new Date().toLocaleString("zh-HK")}`;
-                document.getElementById("aiScore").innerText = finalProb + "%";
-                document.getElementById("riskLevel").innerText = finalRisk;
-                document.getElementById("teacherReport").innerText = finalReasoning;
-
-                const badge = document.getElementById("riskBadge");
-                if (finalProb >= 70) {
-                    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700";
-                    badge.innerText = "高度疑似 AI 生成";
-                } else if (finalProb >= 40) {
-                    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700";
-                    badge.innerText = "疑似 AI 潤飾";
-                } else {
-                    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700";
-                    badge.innerText = "人類寫作特徵明顯";
-                }
-
-                const highlightBox = document.getElementById("highlightedArticle");
-                const proLockHint = document.getElementById("proLockHint");
-                const printBtn = document.getElementById("printBtn");
-
-                if (isProUser) {
-                    printBtn.classList.remove("hidden");
-                    proLockHint.innerText = "已解鎖";
-                    proLockHint.className = "text-xs text-emerald-600 font-medium";
-                    highlightBox.innerHTML = buildHighlightedHtml(text, resultData.ai_sentences || []);
-                } else {
-                    printBtn.classList.add("hidden");
-                    proLockHint.innerHTML = `<button onclick="openPaywallModal()" class="underline hover:text-amber-800">升級專業版以查看逐句高亮標記 🔒</button>`;
-                    highlightBox.innerHTML = `<div class="text-center py-4 text-slate-400 text-xs">免費試用版僅顯示總體概率與評語，升級專業版即可檢視原文中具體的疑似 AI 句子標記。</div>`;
-                }
-
-                document.getElementById("resultBox").classList.remove("hidden");
-
-            } catch (err) {
-                alert("檢測發生異常：" + err.message);
-            } finally {
-                detectBtn.disabled = false;
-                detectBtn.innerText = "開始 AI 檢測";
-            }
-        }
-
-      function buildHighlightedHtml(originalText, aiSentences) {
-            let escaped = originalText
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
-
-            if (!Array.isArray(aiSentences) || aiSentences.length === 0) return escaped;
-
-            const uniqueSentences = [...new Set(aiSentences.map(s => s.trim()))]
-                .filter(s => s.length >= 6)
-                .sort((a, b) => b.length - a.length);
-
-            uniqueSentences.forEach(cleanSentence => {
-                const escapedSentence = cleanSentence
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;");
-                
-                if (escaped.includes(escapedSentence)) {
-                    escaped = escaped.split(escapedSentence).join(
-                        `<mark class="bg-red-100 text-red-900 px-1 py-0.5 rounded font-medium">${escapedSentence}</mark>`
-                    );
-                }
-            });
-
+        if (!Array.isArray(aiSentences) || aiSentences.length === 0) {
             return escaped;
         }
-    </script>
+
+        aiSentences.forEach(sentence => {
+            if (!sentence || sentence.trim().length < 6) return;
+            const cleanSentence = sentence.trim()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            if (escaped.includes(cleanSentence)) {
+                escaped = escaped.split(cleanSentence).join(
+                    `<mark class="bg-rose-100 text-rose-900 px-1 py-0.5 rounded border-b-2 border-rose-400 font-medium">${cleanSentence}</mark>`
+                );
+            }
+        });
+        return escaped;
+    }
+
+    async function startDetection() {
+        const text = document.getElementById('articleInput').value.trim();
+        const pro = isProUser();
+        const charLimit = pro ? MAX_PRO_CHARS : MAX_FREE_CHARS;
+
+        if (text.length < 50) {
+            alert('請輸入至少 50 個中文字以上的文章以確保鑑識準確度。');
+            return;
+        }
+        if (text.length > charLimit) {
+            alert(`目前文章共 ${text.length} 字，已超過上限（${charLimit} 字）。請刪減字數或升級專業無限版。`);
+            return;
+        }
+        if (!pro && getRemainingTrials() <= 0) {
+            openPaywallModal();
+            return;
+        }
+
+        const btn = document.getElementById('detectBtn');
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '深度語境分析中...';
+
+        try {
+            const response = await fetch('/api/detect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    text: text,
+                    licenseKey: localStorage.getItem('ai_detector_pro_key') || ''
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                if (data.quotaExceeded) {
+                    localStorage.setItem('ai_detector_trials_left', '0');
+                    updatePlanUI();
+                    openPaywallModal();
+                }
+                throw new Error(data.error || '檢測伺服器回應異常');
+            }
+
+            // 同步後端回傳的今日剩餘免費額度
+            if (!pro) {
+                if (typeof data.remaining_today === 'number') {
+                    localStorage.setItem('ai_detector_trials_left', data.remaining_today.toString());
+                } else {
+                    const nextLeft = Math.max(0, getRemainingTrials() - 1);
+                    localStorage.setItem('ai_detector_trials_left', nextLeft.toString());
+                }
+                updatePlanUI();
+            }
+
+            renderResult(text, data, pro);
+        } catch (err) {
+            alert('檢測發生異常：' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
+    }
+
+    function renderResult(fullText, data, pro) {
+        const resultSec = document.getElementById('resultSection');
+        resultSec.classList.remove('hidden');
+
+        document.getElementById('reportTimestamp').textContent =
+            `檢測時間：${new Date().toLocaleString('zh-HK')} · 字數：${fullText.length} 字`;
+
+        const prob = Number(data.ai_probability) || 0;
+        document.getElementById('aiScoreText').textContent = `${prob}%`;
+
+        const badge = document.getElementById('riskBadge');
+        const verdict = document.getElementById('summaryVerdict');
+        if (prob >= 70) {
+            badge.textContent = data.risk_level || '高風險';
+            badge.className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-700';
+            verdict.textContent = '高度疑似由 AI 生成或深度潤飾，建議約談學生確認寫作歷程';
+        } else if (prob >= 40) {
+            badge.textContent = data.risk_level || '中度風險';
+            badge.className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800';
+            verdict.textContent = '部分段落呈現典型 AI 結構化套路，建議抽問核心論點';
+        } else {
+            badge.textContent = data.risk_level || '低風險';
+            badge.className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-700';
+            verdict.textContent = '具備自然人類思考與行文變化，AI 生成可能性低';
+        }
+
+        document.getElementById('reasoningText').textContent = data.reasoning || '未提供詳細評語。';
+
+        const highlightBox = document.getElementById('highlightedArticleBox');
+        const upsellBanner = document.getElementById('proUpsellBanner');
+        const printBtn = document.getElementById('printBtn');
+
+        if (pro) {
+            highlightBox.innerHTML = buildHighlightedHtml(fullText, data.ai_sentences);
+            upsellBanner.classList.add('hidden');
+            printBtn.classList.remove('hidden');
+        } else {
+            highlightBox.textContent = fullText;
+            upsellBanner.classList.remove('hidden');
+            printBtn.classList.add('hidden');
+        }
+
+        resultSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openPaywallModal() {
+        const modal = document.getElementById('paywallModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closePaywallModal() {
+        const modal = document.getElementById('paywallModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    async function verifyLicenseKey() {
+        const key = document.getElementById('licenseKeyInput').value.trim();
+        const msgEl = document.getElementById('licenseStatusMsg');
+        const btn = document.getElementById('verifyKeyBtn');
+
+        if (!key) {
+            msgEl.textContent = '請輸入授權序號。';
+            msgEl.className = 'text-xs text-rose-600 block';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = '驗證中...';
+
+        try {
+            const res = await fetch('https://api.gumroad.com/v2/licenses/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({
+                    product_id: GUMROAD_CONFIG.productId,
+                    license_key: key
+                })
+            });
+            const data = await res.json();
+
+            if (data.success && !data.purchase.refunded && !data.purchase.chargebacked) {
+                localStorage.setItem('ai_detector_pro_key', key);
+                msgEl.textContent = '✅ 序號驗證成功！已為您啟用專業無限版。';
+                msgEl.className = 'text-xs text-emerald-600 font-semibold block';
+                updatePlanUI();
+                setTimeout(closePaywallModal, 1000);
+            } else {
+                throw new Error('序號無效或已退款，請確認後重試。');
+            }
+        } catch (err) {
+            msgEl.textContent = '❌ ' + err.message;
+            msgEl.className = 'text-xs text-rose-600 block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '啟用';
+        }
+    }
+
+    updatePlanUI();
+</script>
 </body>
 </html>
