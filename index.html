@@ -12,7 +12,9 @@
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
     </script>
-    <!-- Cloudflare Web Analytics 訪客統計腳本（請替換為你的真實 Token） -->
+    <!-- 引入 Tesseract.js 支援掃描版 PDF 與圖片繁體中文 OCR 辨識 -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- Cloudflare Web Analytics 訪客統計腳本 -->
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "16d2cc7b43a946e5820580ecddafb03a"}'></script>
     <style>
         @media print {
@@ -28,7 +30,7 @@
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
         <div class="flex items-center gap-2">
             <span id="planBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">免費試用版</span>
-            <span id="trialCounterText" class="text-xs text-slate-600 font-medium">每日免費檢測：3 / 3 次（防無痕保護已啟用）</span>
+            <span id="trialCounterText" class="text-xs text-slate-600 font-medium">今日剩餘免費檢測：3 / 3 次</span>
         </div>
         <button id="openPaywallBtn" onclick="openPaywallModal()" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
             升級無限版 / 輸入序號
@@ -38,35 +40,51 @@
     <!-- 標題區 -->
     <div class="text-center space-y-2">
         <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">中文學生作業 AI 使用度檢測儀</h1>
-        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 秒速出報告 · 支援 PDF 作業直接匯入</p>
+        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 支援純文字、掃描版 PDF 與作業照片 OCR 匯入</p>
     </div>
 
     <!-- 引擎狀態提示 -->
     <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-2 text-xs sm:text-sm text-emerald-800 no-print">
-        <span>✅ AI 鑑識引擎已就緒！可直接貼上文章或匯入 PDF 檔案進行分析。</span>
+        <span>✅ AI 鑑識與 OCR 圖像辨識引擎已就緒！可直接貼上文章、匯入 PDF（含掃描件）或上傳作業照片。</span>
     </div>
 
     <!-- 主輸入區 -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上學生的文章內容，或上傳 PDF 作業：</label>
-            <div class="flex items-center gap-3 text-xs">
-                <!-- 隱藏的 PDF 檔案選擇器 -->
+            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上學生的文章內容，或匯入檔案：</label>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <!-- PDF 上傳 -->
                 <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)">
-                <button type="button" onclick="document.getElementById('pdfFileInput').click()" id="uploadPdfBtn" class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-medium transition flex items-center gap-1">
+                <button type="button" onclick="document.getElementById('pdfFileInput').click()" id="uploadPdfBtn" class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-medium transition flex items-center gap-1 disabled:opacity-50">
                     <span>📄 上傳 PDF</span>
                 </button>
-                <button type="button" onclick="loadSampleText()" class="text-blue-600 hover:underline font-medium">載入測試範例</button>
-                <button type="button" onclick="clearInput()" class="text-slate-400 hover:text-slate-600">清空</button>
+
+                <!-- 新增：圖片上傳 -->
+                <input type="file" id="imageFileInput" accept="image/png, image/jpeg, image/webp, image/bmp" class="hidden" onchange="handleImageUpload(event)">
+                <button type="button" onclick="document.getElementById('imageFileInput').click()" id="uploadImgBtn" class="px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-medium transition flex items-center gap-1 disabled:opacity-50">
+                    <span>🖼️ 上傳圖片</span>
+                </button>
+
+                <button type="button" onclick="loadSampleText()" class="text-blue-600 hover:underline font-medium px-1">載入測試範例</button>
+                <button type="button" onclick="clearInput()" class="text-slate-400 hover:text-slate-600 px-1">清空</button>
             </div>
         </div>
 
-        <!-- PDF 解析進度提示列 -->
-        <div id="pdfStatusBanner" class="hidden bg-blue-50 border border-blue-200 text-blue-800 text-xs px-3 py-2 rounded-lg"></div>
+        <!-- 檔案 / OCR 解析進度提示列 -->
+        <div id="fileStatusBanner" class="hidden bg-blue-50 border border-blue-200 text-blue-800 text-xs px-3 py-2.5 rounded-lg leading-relaxed"></div>
+
+        <!-- 圖片預覽區（僅在上傳圖片時顯示） -->
+        <div id="imagePreviewContainer" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+            <img id="imagePreviewThumb" src="" alt="作業預覽" class="w-16 h-16 object-cover rounded-lg border border-slate-300 bg-white">
+            <div class="text-xs text-slate-600 space-y-0.5">
+                <p id="imageFileName" class="font-semibold text-slate-800"></p>
+                <p class="text-slate-500">已透過 OCR 引擎提取文字，建議核對下方文字框內的辨識結果後再開始檢測。</p>
+            </div>
+        </div>
 
         <textarea id="articleInput" rows="8" oninput="updateCharCount()"
             class="w-full rounded-xl border border-slate-200 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
-            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」自動匯入文字（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
+            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」 / 「🖼️ 上傳圖片」自動辨識文字（免費版上限 2000 字）..."></textarea>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span id="charCountText" class="text-xs text-slate-500">字數：0 字（免費版上限 2000 字）</span>
@@ -110,7 +128,7 @@
             <div id="reasoningText" class="bg-amber-50/60 border border-amber-200/80 rounded-xl p-4 text-sm text-slate-700 leading-relaxed"></div>
         </div>
 
-        <!-- 逐句標記區（專業版完整顯示，免費版顯示升級引導） -->
+        <!-- 逐句標記區 -->
         <div class="space-y-2">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-bold text-slate-800">疑似 AI 生成段落標記</h3>
@@ -168,7 +186,6 @@
 </div>
 
 <script>
-    // Gumroad 商店設定（上線收款前請填入真實 Product ID 與購買連結）
     const GUMROAD_CONFIG = {
         productId: 'YOUR_GUMROAD_PRODUCT_ID',
         checkoutUrl: 'https://gumroad.com'
@@ -230,64 +247,190 @@
         }
     }
 
-    // 處理 PDF 上傳與純前端文字提取
+    // 狀態提示列輔助函式
+    function setStatusBanner(type, message) {
+        const banner = document.getElementById('fileStatusBanner');
+        banner.classList.remove(
+            'hidden',
+            'bg-blue-50', 'border-blue-200', 'text-blue-800',
+            'bg-emerald-50', 'border-emerald-200', 'text-emerald-800',
+            'bg-rose-50', 'border-rose-200', 'text-rose-800'
+        );
+        if (type === 'loading') {
+            banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+        } else if (type === 'success') {
+            banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        } else if (type === 'error') {
+            banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        }
+        banner.textContent = message;
+    }
+
+    function setUploadButtonsDisabled(disabled) {
+        document.getElementById('uploadPdfBtn').disabled = disabled;
+        document.getElementById('uploadImgBtn').disabled = disabled;
+        document.getElementById('detectBtn').disabled = disabled;
+    }
+
+    // 清理中文 OCR 常見多餘空白（保留英文單字間空白與段落換行）
+    function cleanChineseOcrText(rawText) {
+        return rawText
+            .replace(/([\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef])\s+([\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef])/g, '$1$2')
+            .replace(/([\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef])\s+([\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef])/g, '$1$2')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+    }
+
+    // 封裝 Tesseract 繁體中文 OCR 辨識流程
+    async function runTraditionalChineseOcr(imageSource, onProgress) {
+        if (!window.Tesseract) {
+            throw new Error('OCR 辨識元件尚未載入完成，請檢查網路連線後重試。');
+        }
+        const worker = await Tesseract.createWorker('chi_tra', 1, {
+            logger: m => {
+                if (onProgress) onProgress(m);
+            }
+        });
+        try {
+            const { data: { text } } = await worker.recognize(imageSource);
+            return cleanChineseOcrText(text);
+        } finally {
+            await worker.terminate();
+        }
+    }
+
+    // 功能 1：PDF 上傳（自動判斷純文字層或掃描影像頁並啟動 OCR）
     async function handlePdfUpload(event) {
         const file = event.target.files[0];
         if (!file) return;
 
-        const banner = document.getElementById('pdfStatusBanner');
-        const uploadBtn = document.getElementById('uploadPdfBtn');
-        banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
-        banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
-        banner.textContent = `⏳ 正在解析 PDF 檔案「${file.name}」，請稍候...`;
-        uploadBtn.disabled = true;
+        document.getElementById('imagePreviewContainer').classList.add('hidden');
+        setStatusBanner('loading', `⏳ 正在解析 PDF 檔案「${file.name}」，請稍候...`);
+        setUploadButtonsDisabled(true);
 
         try {
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
             let extractedText = '';
+            let ocrPagesCount = 0;
 
             for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                setStatusBanner('loading', `⏳ 正在處理「${file.name}」第 ${pageNum} / ${pdf.numPages} 頁...`);
                 const page = await pdf.getPage(pageNum);
                 const textContent = await page.getTextContent();
-                const pageText = textContent.items.map(item => item.str).join('');
-                extractedText += pageText + '\n\n';
+                const directText = textContent.items.map(item => item.str).join('').trim();
+
+                // 若該頁直接提取的文字充足（>= 25 字），直接使用文字層
+                if (directText.length >= 25) {
+                    extractedText += directText + '\n\n';
+                } else {
+                    // 否則判定為掃描圖片頁，渲染成高解析度 Canvas 進行繁體中文 OCR
+                    ocrPagesCount++;
+                    const viewport = page.getViewport({ scale: 2.0 });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+                    const ocrText = await runTraditionalChineseOcr(canvas, m => {
+                        if (m.status === 'loading language traineddata') {
+                            setStatusBanner('loading', `📥 首次使用掃描辨識，正在下載繁體中文語言包（約 15MB，僅需一次）...`);
+                        } else if (m.status === 'recognizing text') {
+                            const pct = Math.round((m.progress || 0) * 100);
+                            setStatusBanner('loading', `🔍 第 ${pageNum} / ${pdf.numPages} 頁為掃描影像，正在進行繁體中文 OCR 辨識（${pct}%）...`);
+                        }
+                    });
+
+                    if (ocrText) {
+                        extractedText += ocrText + '\n\n';
+                    }
+                }
             }
 
-            const cleanedText = extractedText.replace(/\n{3,}/g, '\n\n').trim();
+            const cleanedText = cleanChineseOcrText(extractedText);
             if (cleanedText.length < 20) {
-                throw new Error('此 PDF 似乎為掃描圖片版，無法提取文字，請改用可複製文字的 PDF 或直接貼上文章。');
+                throw new Error('無法從此 PDF 辨識出足夠文字，請確認頁面清晰度或直接貼上文章。');
             }
 
             document.getElementById('articleInput').value = cleanedText;
             updateCharCount();
 
             const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
+            const ocrNote = ocrPagesCount > 0 ? `（其中 ${ocrPagesCount} 頁透過圖像 OCR 辨識）` : '';
             if (cleanedText.length > limit) {
-                banner.textContent = `✅ 已成功從「${file.name}」（共 ${pdf.numPages} 頁）提取 ${cleanedText.length} 字，超過目前方案上限（${limit} 字），請刪減部分段落或升級專業版。`;
+                setStatusBanner('success', `✅ 已從「${file.name}」（共 ${pdf.numPages} 頁）提取 ${cleanedText.length} 字${ocrNote}，超過目前方案上限（${limit} 字），請刪減部分段落或升級專業版。`);
             } else {
-                banner.textContent = `✅ 已成功從「${file.name}」（共 ${pdf.numPages} 頁）提取 ${cleanedText.length} 字，現在可點擊「開始 AI 檢測」。`;
+                setStatusBanner('success', `✅ 已從「${file.name}」（共 ${pdf.numPages} 頁）提取 ${cleanedText.length} 字${ocrNote}，請確認文字後點擊「開始 AI 檢測」。`);
             }
         } catch (err) {
-            banner.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-800');
-            banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
-            banner.textContent = `❌ PDF 解析失敗：${err.message}`;
+            setStatusBanner('error', `❌ PDF 解析失敗：${err.message}`);
         } finally {
-            uploadBtn.disabled = false;
-            event.target.value = ''; // 允許重複上傳同一檔案
+            setUploadButtonsDisabled(false);
+            event.target.value = '';
+        }
+    }
+
+    // 功能 2：上傳作業圖片（JPG / PNG / WebP）並執行 OCR
+    async function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // 顯示圖片縮圖預覽
+        const previewContainer = document.getElementById('imagePreviewContainer');
+        const previewThumb = document.getElementById('imagePreviewThumb');
+        const fileNameLabel = document.getElementById('imageFileName');
+        previewThumb.src = URL.createObjectURL(file);
+        fileNameLabel.textContent = `已上傳圖片：${file.name}`;
+        previewContainer.classList.remove('hidden');
+
+        setStatusBanner('loading', `⏳ 正在準備辨識圖片「${file.name}」中的繁體中文文字...`);
+        setUploadButtonsDisabled(true);
+
+        try {
+            const recognizedText = await runTraditionalChineseOcr(file, m => {
+                if (m.status === 'loading language traineddata') {
+                    setStatusBanner('loading', `📥 首次使用圖片辨識，正在下載繁體中文語言包（約 15MB，僅需一次）...`);
+                } else if (m.status === 'recognizing text') {
+                    const pct = Math.round((m.progress || 0) * 100);
+                    setStatusBanner('loading', `🔍 正在辨識圖片文字「${file.name}」：${pct}%`);
+                }
+            });
+
+            if (recognizedText.length < 15) {
+                throw new Error('圖片中未辨識出足夠清晰的文字，請確認照片光線充足、文字正向且清晰。');
+            }
+
+            document.getElementById('articleInput').value = recognizedText;
+            updateCharCount();
+
+            const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
+            if (recognizedText.length > limit) {
+                setStatusBanner('success', `✅ 圖片文字辨識完成（共 ${recognizedText.length} 字），超過目前方案上限（${limit} 字），請刪減部分段落或升級專業版。`);
+            } else {
+                setStatusBanner('success', `✅ 圖片文字辨識完成（共 ${recognizedText.length} 字），請檢查有無錯別字後點擊「開始 AI 檢測」。`);
+            }
+        } catch (err) {
+            setStatusBanner('error', `❌ 圖片辨識失敗：${err.message}`);
+        } finally {
+            setUploadButtonsDisabled(false);
+            event.target.value = '';
         }
     }
 
     function loadSampleText() {
         document.getElementById('articleInput').value =
             '隨著人工智慧技術的迅猛發展，教育領域正迎來前所未有的變革。首先，生成式人工智慧能夠為學生提供個人化的學習體驗，進而提升學習效率。其次，教師亦能透過科技輔助減輕行政負擔。總而言之，我們應以審慎且積極的態度面對這股趨勢，在科技便利與學術誠信之間取得平衡。';
-        document.getElementById('pdfStatusBanner').classList.add('hidden');
+        document.getElementById('fileStatusBanner').classList.add('hidden');
+        document.getElementById('imagePreviewContainer').classList.add('hidden');
         updateCharCount();
     }
 
     function clearInput() {
         document.getElementById('articleInput').value = '';
-        document.getElementById('pdfStatusBanner').classList.add('hidden');
+        document.getElementById('fileStatusBanner').classList.add('hidden');
+        document.getElementById('imagePreviewContainer').classList.add('hidden');
         updateCharCount();
     }
 
@@ -359,7 +502,6 @@
                 throw new Error(data.error || '檢測伺服器回應異常');
             }
 
-            // 同步後端回傳的今日剩餘免費額度
             if (!pro) {
                 if (typeof data.remaining_today === 'number') {
                     localStorage.setItem('ai_detector_trials_left', data.remaining_today.toString());
