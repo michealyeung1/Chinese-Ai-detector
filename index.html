@@ -4,10 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>中文學生作業 AI 使用度檢測儀 | 繁體中文教學語境專用</title>
-    <meta name="description" content="專為香港與台灣教師設計的繁體中文學生作業 AI 使用度檢測儀，支援 PDF 作業與作業照片直接上傳，秒速分析 ChatGPT 生成痕跡。">
+    <meta name="description" content="專為香港與台灣教師設計的繁體中文學生作業 AI 使用度檢測儀，支援手寫稿紙 PDF 與作業照片直接上傳，秒速辨識文字並分析 ChatGPT 生成痕跡。">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script>
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -38,18 +37,18 @@
     <!-- 標題區 -->
     <div class="text-center space-y-2">
         <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">中文學生作業 AI 使用度檢測儀</h1>
-        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 支援純文字、PDF 文件與作業圖像匯入</p>
+        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 支援純文字、手寫稿紙 PDF 與作業照片直接辨識</p>
     </div>
 
     <!-- 引擎狀態提示 -->
     <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-2 text-xs sm:text-sm text-emerald-800 no-print">
-        <span>✅ AI 鑑識引擎已就緒！可直接貼上文章、匯入 PDF 或上傳作業圖片（建議優先貼上電子檔文字以獲得最高準確度）。</span>
+        <span>✅ AI 鑑識與視覺手寫辨識引擎已就緒！可直接貼上文章、匯入 PDF（含手寫掃描稿紙）或上傳作業照片。</span>
     </div>
 
     <!-- 主輸入區 -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上學生文章，或匯入 PDF / 作業圖片：</label>
+            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上學生文章，或匯入 PDF / 手寫作業照片：</label>
             <div class="flex items-center gap-2 text-xs">
                 <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)">
                 <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
@@ -64,12 +63,13 @@
             </div>
         </div>
 
-        <!-- 檔案解析進度提示列 -->
+        <!-- 檔案狀態與手寫視覺預覽橫幅 -->
         <div id="pdfStatusBanner" class="hidden bg-blue-50 border border-blue-200 text-blue-800 text-xs px-3 py-2.5 rounded-lg leading-relaxed"></div>
+        <div id="visionPreviewStrip" class="hidden flex gap-2 overflow-x-auto py-1"></div>
 
-        <textarea id="articleInput" rows="8" oninput="updateCharCount()"
+        <textarea id="articleInput" rows="8" oninput="onManualTextEdit()"
             class="w-full rounded-xl border border-slate-200 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
-            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」匯入作業文件（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
+            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」/「🖼️ 上傳圖片」匯入學生手寫稿紙作業..."></textarea>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span id="charCountText" class="text-xs text-slate-500">字數：0 字（免費版上限 2000 字）</span>
@@ -113,10 +113,10 @@
             <div id="reasoningText" class="bg-amber-50/60 border border-amber-200/80 rounded-xl p-4 text-sm text-slate-700 leading-relaxed"></div>
         </div>
 
-        <!-- 逐句標記區 -->
+        <!-- 逐句標記與手寫轉錄核對區 -->
         <div class="space-y-2">
             <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-slate-800">疑似 AI 生成段落標記</h3>
+                <h3 class="text-sm font-bold text-slate-800">文章內容與疑似 AI 生成段落標記</h3>
                 <span class="text-xs text-rose-600 font-medium">紅底標示為高疑似度句型</span>
             </div>
             <div id="highlightedArticleBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm leading-loose text-slate-700 whitespace-pre-wrap"></div>
@@ -145,7 +145,7 @@
             <p class="font-semibold text-slate-800">✨ 教師專業版完整權益：</p>
             <ul class="list-disc list-inside space-y-1 text-xs text-slate-600">
                 <li>解除每日 3 次限制，全學期無限次批改檢測</li>
-                <li>單次字數上限提升至 10,000 字（支援長篇專題報告與 PDF）</li>
+                <li>單次字數上限提升至 10,000 字（支援長篇專題報告與多頁掃描 PDF）</li>
                 <li>完整解鎖「逐句紅色高亮標記」與「一鍵匯出 PDF 舉證報告」</li>
             </ul>
         </div>
@@ -179,6 +179,8 @@
     const MAX_FREE_CHARS = 2000;
     const MAX_PRO_CHARS = 10000;
     const DAILY_FREE_TRIALS = 3;
+
+    let pendingVisionImages = [];
 
     document.getElementById('buyProLink').href = GUMROAD_CONFIG.checkoutUrl;
 
@@ -219,11 +221,27 @@
         updateCharCount();
     }
 
+    function onManualTextEdit() {
+        if (pendingVisionImages.length > 0 && document.getElementById('articleInput').value.trim().length > 0) {
+            pendingVisionImages = [];
+            document.getElementById('visionPreviewStrip').classList.add('hidden');
+            document.getElementById('pdfStatusBanner').classList.add('hidden');
+        }
+        updateCharCount();
+    }
+
     function updateCharCount() {
         const text = document.getElementById('articleInput').value;
         const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
         const label = isProUser() ? '專業版上限 10000 字' : '免費版上限 2000 字';
         const countEl = document.getElementById('charCountText');
+
+        if (pendingVisionImages.length > 0) {
+            countEl.textContent = `模式：AI 視覺手寫辨識（已載入 ${pendingVisionImages.length} 頁手寫圖像）`;
+            countEl.className = 'text-xs text-purple-700 font-semibold';
+            return;
+        }
+
         countEl.textContent = `字數：${text.length} 字（${label}）`;
         if (text.length > limit) {
             countEl.className = 'text-xs text-rose-600 font-semibold';
@@ -232,50 +250,33 @@
         }
     }
 
-    // 影像高對比二值化前處理（大幅淡化淺色稿紙格線，保留深色筆跡）
-    function preprocessCanvasForChineseOcr(sourceCanvas) {
-        const width = sourceCanvas.width;
-        const height = sourceCanvas.height;
-        const outCanvas = document.createElement('canvas');
-        outCanvas.width = width;
-        outCanvas.height = height;
-        const ctx = outCanvas.getContext('2d');
-        ctx.drawImage(sourceCanvas, 0, 0);
-
-        const imgData = ctx.getImageData(0, 0, width, height);
-        const data = imgData.data;
-        for (let i = 0; i < data.length; i += 4) {
-            const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            // 濾除淺色背景與方格線，只保留較深筆跡
-            const val = gray < 155 ? 0 : 255;
-            data[i] = val;
-            data[i + 1] = val;
-            data[i + 2] = val;
-        }
-        ctx.putImageData(imgData, 0, 0);
-        return outCanvas;
+    function renderVisionPreviews(images) {
+        const strip = document.getElementById('visionPreviewStrip');
+        strip.innerHTML = images.map((src, idx) =>
+            `<div class="relative shrink-0 border border-purple-200 rounded-lg overflow-hidden bg-white shadow-xs">
+                <img src="${src}" class="h-20 w-auto object-cover" alt="第 ${idx + 1} 頁">
+                <span class="absolute bottom-0 right-0 bg-purple-700/85 text-white text-[10px] px-1.5 py-0.5">第 ${idx + 1} 頁</span>
+            </div>`
+        ).join('');
+        strip.classList.remove('hidden');
     }
 
-    async function runLocalChineseOcrOnCanvases(canvases, banner) {
-        // 僅載入純繁體中文模型（chi_tra），避免產生英文字母亂碼
-        const worker = await Tesseract.createWorker('chi_tra');
-        let fullResult = '';
-        try {
-            for (let i = 0; i < canvases.length; i++) {
-                banner.textContent = `⏳ 正在使用繁體中文 OCR 引擎辨識第 ${i + 1} / ${canvases.length} 頁圖像（全本機免費運算）...`;
-                const processedCanvas = preprocessCanvasForChineseOcr(canvases[i]);
-                const { data: { text } } = await worker.recognize(processedCanvas);
-                // 清理多餘空格與稿紙殘留符號
-                const cleanedPage = text
-                    .replace(/[^\u4e00-\u9fa5，。！？；：「」『』（）《》、\n0-9]/g, '')
-                    .replace(/\n{3,}/g, '\n\n')
-                    .trim();
-                fullResult += cleanedPage + '\n\n';
-            }
-        } finally {
-            await worker.terminate();
-        }
-        return fullResult.trim();
+    function compressImageDataUrl(dataUrl, maxWidth = 1100, quality = 0.78) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                const scale = Math.min(1, maxWidth / img.width);
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = dataUrl;
+        });
     }
 
     async function handlePdfUpload(event) {
@@ -284,9 +285,9 @@
 
         const banner = document.getElementById('pdfStatusBanner');
         const uploadBtn = document.getElementById('uploadPdfBtn');
-        banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
+        banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'bg-purple-50', 'border-purple-200', 'text-purple-900');
         banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
-        banner.textContent = `⏳ 正在解析 PDF 檔案「${file.name}」，請稍候...`;
+        banner.textContent = `⏳ 正在讀取 PDF 檔案「${file.name}」，請稍候...`;
         uploadBtn.disabled = true;
 
         try {
@@ -301,45 +302,51 @@
                 extractedText += pageText + '\n\n';
             }
 
-            let cleanedText = extractedText.replace(/\n{3,}/g, '\n\n').trim();
-            let usedOcr = false;
+            const cleanedText = extractedText.replace(/\n{3,}/g, '\n\n').trim();
 
-            // 若為掃描圖片版 PDF，啟動純繁體中文去格線 OCR
-            if (cleanedText.length < 30) {
-                usedOcr = true;
-                const pagesToScan = Math.min(pdf.numPages, 4);
-                const pageCanvases = [];
-                for (let pageNum = 1; pageNum <= pagesToScan; pageNum++) {
-                    const page = await pdf.getPage(pageNum);
-                    const viewport = page.getViewport({ scale: 2.0 });
-                    const canvas = document.createElement('canvas');
-                    canvas.width = viewport.width;
-                    canvas.height = viewport.height;
-                    const ctx = canvas.getContext('2d');
-                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-                    pageCanvases.push(canvas);
+            if (cleanedText.length >= 50) {
+                pendingVisionImages = [];
+                document.getElementById('visionPreviewStrip').classList.add('hidden');
+                document.getElementById('articleInput').value = cleanedText;
+                updateCharCount();
+
+                const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
+                if (cleanedText.length > limit) {
+                    banner.textContent = `✅ 已從「${file.name}」（共 ${pdf.numPages} 頁）提取 ${cleanedText.length} 字，超過目前方案上限（${limit} 字），請刪減部分段落或升級專業版。`;
+                } else {
+                    banner.textContent = `✅ 已從「${file.name}」（共 ${pdf.numPages} 頁）提取 ${cleanedText.length} 字，現在可點擊「開始 AI 檢測」。`;
                 }
-                cleanedText = await runLocalChineseOcrOnCanvases(pageCanvases, banner);
+                return;
             }
 
-            if (cleanedText.length < 20) {
-                throw new Error('未能提取出有效文字，手寫掃描件建議對照原稿稍作修訂後再按檢測。');
+            // 掃描/手寫稿紙 PDF：轉為適當解析度 JPEG（避免單張過大）
+            const pagesToRender = Math.min(pdf.numPages, 6);
+            banner.textContent = `🔍 偵測到「${file.name}」為手寫掃描 PDF（共 ${pdf.numPages} 頁），正在準備前 ${pagesToRender} 頁影像...`;
+
+            const pageImages = [];
+            for (let pageNum = 1; pageNum <= pagesToRender; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const viewport = page.getViewport({ scale: 1.4 });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                const ctx = canvas.getContext('2d');
+                await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+                pageImages.push(canvas.toDataURL('image/jpeg', 0.78));
             }
 
-            document.getElementById('articleInput').value = cleanedText;
+            pendingVisionImages = pageImages;
+            document.getElementById('articleInput').value = '';
+            renderVisionPreviews(pageImages);
             updateCharCount();
 
-            const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
-            const ocrTip = usedOcr ? '（手寫掃描件自動辨識結果，建議檢查並微調個別錯別字後再點檢測）' : '';
-            if (cleanedText.length > limit) {
-                banner.textContent = `✅ 已從「${file.name}」提取 ${cleanedText.length} 字${ocrTip}，超過目前方案上限（${limit} 字），請刪減部分段落或升級專業版。`;
-            } else {
-                banner.textContent = `✅ 已從「${file.name}」提取 ${cleanedText.length} 字${ocrTip}，現在可點擊「開始 AI 檢測」。`;
-            }
+            banner.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-800');
+            banner.classList.add('bg-purple-50', 'border-purple-200', 'text-purple-900');
+            banner.textContent = `✅ 已載入「${file.name}」的 ${pagesToRender} 頁手寫影像！點擊「開始 AI 檢測」後，系統將逐頁由視覺 AI 精準轉錄手寫文字並進行鑑識。`;
         } catch (err) {
             banner.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-800');
             banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
-            banner.textContent = `❌ PDF 解析提示：${err.message}`;
+            banner.textContent = `❌ PDF 處理失敗：${err.message}`;
         } finally {
             uploadBtn.disabled = false;
             event.target.value = '';
@@ -347,56 +354,53 @@
     }
 
     async function handleImageUpload(event) {
-        const files = Array.from(event.target.files).slice(0, 4);
+        const files = Array.from(event.target.files).slice(0, 6);
         if (files.length === 0) return;
 
         const banner = document.getElementById('pdfStatusBanner');
         banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
-        banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+        banner.classList.add('bg-purple-50', 'border-purple-200', 'text-purple-900');
+        banner.textContent = `⏳ 正在最佳化 ${files.length} 張作業照片...`;
 
         try {
-            const canvases = [];
+            const compressedImages = [];
             for (const file of files) {
-                const canvas = await new Promise((resolve) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const c = document.createElement('canvas');
-                        c.width = img.width;
-                        c.height = img.height;
-                        c.getContext('2d').drawImage(img, 0, 0);
-                        resolve(c);
-                    };
-                    img.src = URL.createObjectURL(file);
+                const rawDataUrl = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = e => resolve(e.target.result);
+                    reader.readAsDataURL(file);
                 });
-                canvases.push(canvas);
+                const compressed = await compressImageDataUrl(rawDataUrl);
+                compressedImages.push(compressed);
             }
 
-            const ocrText = await runLocalChineseOcrOnCanvases(canvases, banner);
-            if (ocrText.length < 20) {
-                throw new Error('圖片未能辨識出足夠文字，請確保光線充足並正對拍攝。');
-            }
-            document.getElementById('articleInput').value = ocrText;
+            pendingVisionImages = compressedImages;
+            document.getElementById('articleInput').value = '';
+            renderVisionPreviews(compressedImages);
             updateCharCount();
-            banner.textContent = `✅ 已從 ${files.length} 張圖片提取 ${ocrText.length} 字（手寫件建議微調個別字詞後再點檢測）。`;
+            banner.textContent = `✅ 已載入 ${compressedImages.length} 張手寫作業照片！點擊「開始 AI 檢測」將逐張辨識手寫字跡並分析。`;
         } catch (err) {
-            banner.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-800');
             banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
-            banner.textContent = `❌ 圖片辨識失敗：${err.message}`;
+            banner.textContent = `❌ 圖片載入失敗：${err.message}`;
         } finally {
             event.target.value = '';
         }
     }
 
     function loadSampleText() {
+        pendingVisionImages = [];
+        document.getElementById('visionPreviewStrip').classList.add('hidden');
+        document.getElementById('pdfStatusBanner').classList.add('hidden');
         document.getElementById('articleInput').value =
             '隨著人工智慧技術的迅猛發展，教育領域正迎來前所未有的變革。首先，生成式人工智慧能夠為學生提供個人化的學習體驗，進而提升學習效率。其次，教師亦能透過科技輔助減輕行政負擔。總而言之，我們應以審慎且積極的態度面對這股趨勢，在科技便利與學術誠信之間取得平衡。';
-        document.getElementById('pdfStatusBanner').classList.add('hidden');
         updateCharCount();
     }
 
     function clearInput() {
-        document.getElementById('articleInput').value = '';
+        pendingVisionImages = [];
+        document.getElementById('visionPreviewStrip').classList.add('hidden');
         document.getElementById('pdfStatusBanner').classList.add('hidden');
+        document.getElementById('articleInput').value = '';
         updateCharCount();
     }
 
@@ -426,15 +430,16 @@
     }
 
     async function startDetection() {
-        const text = document.getElementById('articleInput').value.trim();
+        let text = document.getElementById('articleInput').value.trim();
+        const hasImages = pendingVisionImages.length > 0;
         const pro = isProUser();
         const charLimit = pro ? MAX_PRO_CHARS : MAX_FREE_CHARS;
 
-        if (text.length < 50) {
-            alert('請輸入至少 50 個中文字以上的文章以確保鑑識準確度。');
+        if (!hasImages && text.length < 50) {
+            alert('請輸入至少 50 個中文字以上的文章，或上傳手寫作業 PDF／照片。');
             return;
         }
-        if (text.length > charLimit) {
+        if (!hasImages && text.length > charLimit) {
             alert(`目前文章共 ${text.length} 字，已超過上限（${charLimit} 字）。請刪減字數或升級專業無限版。`);
             return;
         }
@@ -444,11 +449,60 @@
         }
 
         const btn = document.getElementById('detectBtn');
+        const banner = document.getElementById('pdfStatusBanner');
         const originalText = btn.textContent;
         btn.disabled = true;
-        btn.textContent = '深度語境分析中...';
 
         try {
+            // 步驟 1：若有手寫影像，逐頁呼叫後端視覺轉錄（每次只傳 1 張，100% 避免大圖報錯）
+            if (hasImages) {
+                let combinedTranscript = '';
+                const totalPages = pendingVisionImages.length;
+
+                for (let i = 0; i < totalPages; i++) {
+                    btn.textContent = `正在辨識第 ${i + 1} / ${totalPages} 頁手寫字...`;
+                    banner.classList.remove('hidden');
+                    banner.textContent = `⏳ 視覺 AI 正在逐字轉錄第 ${i + 1} / ${totalPages} 頁手寫稿紙，請稍候...`;
+
+                    const ocrRes = await fetch('/api/detect', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            mode: 'ocr',
+                            image: pendingVisionImages[i],
+                            licenseKey: localStorage.getItem('ai_detector_pro_key') || ''
+                        })
+                    });
+
+                    const ocrData = await ocrRes.json();
+                    if (!ocrRes.ok) {
+                        throw new Error(`第 ${i + 1} 頁手寫辨識失敗：${ocrData.error || '請重試'}`);
+                    }
+
+                    if (ocrData.extracted_text) {
+                        combinedTranscript += ocrData.extracted_text + '\n\n';
+                        document.getElementById('articleInput').value = combinedTranscript.trim();
+                    }
+                }
+
+                text = combinedTranscript.trim();
+                pendingVisionImages = [];
+                document.getElementById('visionPreviewStrip').classList.add('hidden');
+                updateCharCount();
+
+                if (text.length < 50) {
+                    throw new Error('手寫圖片辨識出的有效文字不足 50 字，請確認照片光線清晰。');
+                }
+                if (text.length > charLimit) {
+                    banner.textContent = `✅ 已完成全部手寫轉錄（共 ${text.length} 字），但超過目前方案上限（${charLimit} 字），請刪減部分內容或升級專業版後再按檢測。`;
+                    return;
+                }
+
+                banner.textContent = `✅ 已完成全部手寫轉錄（共 ${text.length} 字），正在進行深度 AI 寫作痕跡鑑識...`;
+            }
+
+            // 步驟 2：對完整文章進行 AI 寫作痕跡鑑識
+            btn.textContent = '深度語境分析中...';
             const response = await fetch('/api/detect', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
