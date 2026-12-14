@@ -28,7 +28,8 @@
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
         <div class="flex items-center gap-2">
             <span id="planBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">免費試用版</span>
-            <span id="trialCounterText" class="text-xs text-slate-600 font-medium">今日剩餘免費檢測：3 / 3 次</span>
+            <!-- 免費版預設隱藏額度提示框，僅在專業版顯示說明 -->
+            <span id="trialCounterText" class="hidden text-xs text-slate-600 font-medium"></span>
         </div>
         <button id="openPaywallBtn" onclick="openPaywallModal()" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
             升級無限版 / 輸入序號
@@ -38,18 +39,18 @@
     <!-- 標題區 -->
     <div class="text-center space-y-2">
         <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">中文學生作業 AI 使用度檢測儀</h1>
-        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 支援 PDF文件與作業圖像匯入</p>
+        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 支援純文字、PDF 文件與作業圖像匯入</p>
     </div>
 
     <!-- 引擎狀態提示 -->
     <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-2 text-xs sm:text-sm text-emerald-800 no-print">
-        <span>✅ AI 鑑識引擎已就緒！可直接貼上文章、匯入 PDF 或上傳作業圖片 。</span>
+        <span>✅ AI 鑑識引擎已就緒！可直接貼上文章、匯入 PDF 或上傳作業圖片（建議優先貼上電子檔文字以獲得最高準確度）。</span>
     </div>
 
     <!-- 主輸入區 -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上文章 / PDF / 圖片：</label>
+            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上學生文章，或匯入 PDF / 作業圖片：</label>
             <div class="flex items-center gap-2 text-xs">
                 <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)">
                 <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
@@ -69,7 +70,7 @@
 
         <textarea id="articleInput" rows="8" oninput="updateCharCount()"
             class="w-full rounded-xl border border-slate-200 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
-            placeholder="請在此貼上至少 50 字以上的中文文章，或點擊右上方「📄 上傳 PDF」匯入文件（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
+            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」匯入作業文件（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span id="charCountText" class="text-xs text-slate-500">字數：0 字（免費版上限 2000 字）</span>
@@ -144,7 +145,7 @@
         <div class="space-y-2 text-sm text-slate-600">
             <p class="font-semibold text-slate-800">✨ 教師專業版完整權益：</p>
             <ul class="list-disc list-inside space-y-1 text-xs text-slate-600">
-                <li>解除每日 3 次限制，全學期無限次批改檢測</li>
+                <li>解除每日 10 次限制，全學期無限次批改檢測</li>
                 <li>單次字數上限提升至 10,000 字（支援長篇專題報告與 PDF）</li>
                 <li>完整解鎖「逐句紅色高亮標記」與「一鍵匯出 PDF 舉證報告」</li>
             </ul>
@@ -178,7 +179,7 @@
 
     const MAX_FREE_CHARS = 2000;
     const MAX_PRO_CHARS = 10000;
-    const DAILY_FREE_TRIALS = 3;
+    const DAILY_FREE_TRIALS = 10;
 
     document.getElementById('buyProLink').href = GUMROAD_CONFIG.checkoutUrl;
 
@@ -208,12 +209,13 @@
             badge.textContent = '✨ 專業無限版';
             badge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-800';
             counterText.textContent = '已啟用無限次檢測 · 單次上限 10,000 字';
+            counterText.classList.remove('hidden');
             openBtn.textContent = '管理授權序號';
         } else {
-            const left = getRemainingTrials();
             badge.textContent = '免費試用版';
             badge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700';
-            counterText.textContent = `今日剩餘免費檢測：${left} / ${DAILY_FREE_TRIALS} 次`;
+            counterText.textContent = '';
+            counterText.classList.add('hidden');
             openBtn.textContent = '升級無限版 / 輸入序號';
         }
         updateCharCount();
@@ -246,7 +248,6 @@
         const data = imgData.data;
         for (let i = 0; i < data.length; i += 4) {
             const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            // 濾除淺色背景與方格線，只保留較深筆跡
             const val = gray < 155 ? 0 : 255;
             data[i] = val;
             data[i + 1] = val;
@@ -257,15 +258,13 @@
     }
 
     async function runLocalChineseOcrOnCanvases(canvases, banner) {
-        // 僅載入純繁體中文模型（chi_tra），避免產生英文字母亂碼
         const worker = await Tesseract.createWorker('chi_tra');
         let fullResult = '';
         try {
             for (let i = 0; i < canvases.length; i++) {
-                banner.textContent = `⏳ 正在使用中文引擎辨識第 ${i + 1} / ${canvases.length} 頁圖像（全本機免費運算）...`;
+                banner.textContent = `⏳ 正在使用繁體中文 OCR 引擎辨識第 ${i + 1} / ${canvases.length} 頁圖像（全本機免費運算）...`;
                 const processedCanvas = preprocessCanvasForChineseOcr(canvases[i]);
                 const { data: { text } } = await worker.recognize(processedCanvas);
-                // 清理多餘空格與稿紙殘留符號
                 const cleanedPage = text
                     .replace(/[^\u4e00-\u9fa5，。！？；：「」『』（）《》、\n0-9]/g, '')
                     .replace(/\n{3,}/g, '\n\n')
@@ -304,7 +303,6 @@
             let cleanedText = extractedText.replace(/\n{3,}/g, '\n\n').trim();
             let usedOcr = false;
 
-            // 若為掃描圖片版 PDF，啟動純繁體中文去格線 OCR
             if (cleanedText.length < 30) {
                 usedOcr = true;
                 const pagesToScan = Math.min(pdf.numPages, 4);
