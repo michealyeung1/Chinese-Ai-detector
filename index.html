@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中文學生作業 AI 使用度檢測儀 | 繁體中文教學語境專用</title>
+    <title>中文 AI 使用度檢測儀 | 繁體中文教學語境專用</title>
     <meta name="description" content="專為香港與台灣教師設計的繁體中文學生作業 AI 使用度檢測儀，支援 PDF 作業與作業照片直接上傳，秒速分析 ChatGPT 生成痕跡。">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -38,19 +38,19 @@
 
     <!-- 標題區 -->
     <div class="text-center space-y-2">
-        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">中文學生作業 AI 使用度檢測儀</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">中文 AI 使用度檢測儀</h1>
         <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 支援純文字、PDF 文件與作業圖像匯入</p>
     </div>
 
     <!-- 引擎狀態提示 -->
     <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-2 text-xs sm:text-sm text-emerald-800 no-print">
-        <span>✅ AI 鑑識引擎已就緒！可直接貼上文章、匯入 PDF 或上傳作業圖片（建議優先貼上電子檔文字以獲得最高準確度）。</span>
+        <span>✅ 鑑識引擎已就緒！可直接貼上文章、匯入 PDF 或上傳圖片。</span>
     </div>
 
     <!-- 主輸入區 -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上學生文章，或匯入 PDF / 作業圖片：</label>
+            <label for="articleInput" class="text-sm font-semibold text-slate-700">請貼上文章 / PDF / 圖片：</label>
             <div class="flex items-center gap-2 text-xs">
                 <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)">
                 <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
@@ -70,7 +70,7 @@
 
         <textarea id="articleInput" rows="8" oninput="updateCharCount()"
             class="w-full rounded-xl border border-slate-200 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
-            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」匯入作業文件（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
+            placeholder="請在此貼上至少 50 字以上的中文文章，或點擊右上方「📄 上傳 PDF」匯入作業文件（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span id="charCountText" class="text-xs text-slate-500">字數：0 字（免費版上限 2000 字）</span>
