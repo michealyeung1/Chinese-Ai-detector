@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-const DAILY_FREE_LIMIT = 3;
+const DAILY_FREE_LIMIT = 10;
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
