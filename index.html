@@ -7,7 +7,6 @@
     <meta name="description" content="專為香港與台灣教師設計的繁體中文學生作業 AI 使用度檢測儀，支援 PDF 作業與作業照片直接上傳，秒速分析 ChatGPT 生成痕跡。">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script>
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -39,12 +38,12 @@
     <!-- 標題區 -->
     <div class="text-center space-y-2">
         <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">中文學生作業 AI 使用度檢測儀</h1>
-        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 支援純文字、PDF 文件與作業圖像匯入</p>
+        <p class="text-sm text-slate-500">繁體中文語境深度鑑識引擎 · 支援純文字、PDF 文件與手寫作業圖像匯入</p>
     </div>
 
     <!-- 引擎狀態提示 -->
     <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-2 text-xs sm:text-sm text-emerald-800 no-print">
-        <span>✅ AI 鑑識引擎已就緒！可直接貼上文章、匯入 PDF 或上傳作業圖片（建議優先貼上電子檔文字以獲得最高準確度）。</span>
+        <span>✅ AI 鑑識與視覺辨識引擎已就緒！可直接貼上文章、匯入 PDF 或上傳作業圖片（建議優先貼上電子檔文字以獲得最高準確度）。</span>
     </div>
 
     <!-- 主輸入區 -->
@@ -54,10 +53,10 @@
             <div class="flex items-center gap-2 text-xs">
                 <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)">
                 <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
-                <button type="button" onclick="document.getElementById('pdfFileInput').click()" id="uploadPdfBtn" class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-medium transition">
+                <button type="button" onclick="document.getElementById('pdfFileInput').click()" id="uploadPdfBtn" class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
                     📄 上傳 PDF
                 </button>
-                <button type="button" onclick="document.getElementById('imageFileInput').click()" id="uploadImgBtn" class="px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-medium transition">
+                <button type="button" onclick="document.getElementById('imageFileInput').click()" id="uploadImgBtn" class="px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
                     🖼️ 上傳圖片
                 </button>
                 <button type="button" onclick="loadSampleText()" class="text-blue-600 hover:underline font-medium">載入測試範例</button>
@@ -70,7 +69,7 @@
 
         <textarea id="articleInput" rows="8" oninput="updateCharCount()"
             class="w-full rounded-xl border border-slate-200 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
-            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」匯入作業文件（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
+            placeholder="請在此貼上至少 50 字以上的繁體中文文章，或點擊右上方「📄 上傳 PDF」 / 「🖼️ 上傳圖片」匯入作業文件（免費版上限 2000 字，專業版支援長篇專題報告）..."></textarea>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span id="charCountText" class="text-xs text-slate-500">字數：0 字（免費版上限 2000 字）</span>
@@ -180,6 +179,7 @@
     const MAX_FREE_CHARS = 2000;
     const MAX_PRO_CHARS = 10000;
     const DAILY_FREE_TRIALS = 10;
+    const MAX_OCR_PAGES = 4;
 
     document.getElementById('buyProLink').href = GUMROAD_CONFIG.checkoutUrl;
 
@@ -234,59 +234,81 @@
         }
     }
 
-    // 影像高對比二值化前處理（大幅淡化淺色稿紙格線，保留深色筆跡）
-    function preprocessCanvasForChineseOcr(sourceCanvas) {
-        const width = sourceCanvas.width;
-        const height = sourceCanvas.height;
-        const outCanvas = document.createElement('canvas');
-        outCanvas.width = width;
-        outCanvas.height = height;
-        const ctx = outCanvas.getContext('2d');
-        ctx.drawImage(sourceCanvas, 0, 0);
-
-        const imgData = ctx.getImageData(0, 0, width, height);
-        const data = imgData.data;
-        for (let i = 0; i < data.length; i += 4) {
-            const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            const val = gray < 155 ? 0 : 255;
-            data[i] = val;
-            data[i + 1] = val;
-            data[i + 2] = val;
-        }
-        ctx.putImageData(imgData, 0, 0);
-        return outCanvas;
+    function setActionButtonsDisabled(disabled) {
+        document.getElementById('uploadPdfBtn').disabled = disabled;
+        document.getElementById('uploadImgBtn').disabled = disabled;
+        document.getElementById('detectBtn').disabled = disabled;
     }
 
-    async function runLocalChineseOcrOnCanvases(canvases, banner) {
-        const worker = await Tesseract.createWorker('chi_tra');
-        let fullResult = '';
-        try {
-            for (let i = 0; i < canvases.length; i++) {
-                banner.textContent = `⏳ 正在使用繁體中文 OCR 引擎辨識第 ${i + 1} / ${canvases.length} 頁圖像（全本機免費運算）...`;
-                const processedCanvas = preprocessCanvasForChineseOcr(canvases[i]);
-                const { data: { text } } = await worker.recognize(processedCanvas);
-                const cleanedPage = text
-                    .replace(/[^\u4e00-\u9fa5，。！？；：「」『』（）《》、\n0-9]/g, '')
-                    .replace(/\n{3,}/g, '\n\n')
-                    .trim();
-                fullResult += cleanedPage + '\n\n';
+    // 防呆機制 1：將 Canvas 長邊等比例縮放至 1400px 以內並轉為 JPEG Base64（約 200–350KB），避開 Vercel 4.5MB 限制
+    function compressCanvasToJpegBase64(sourceCanvas, maxSide = 1400, quality = 0.8) {
+        let targetWidth = sourceCanvas.width;
+        let targetHeight = sourceCanvas.height;
+
+        if (targetWidth > maxSide || targetHeight > maxSide) {
+            if (targetWidth >= targetHeight) {
+                targetHeight = Math.round((targetHeight * maxSide) / targetWidth);
+                targetWidth = maxSide;
+            } else {
+                targetWidth = Math.round((targetWidth * maxSide) / targetHeight);
+                targetHeight = maxSide;
             }
-        } finally {
-            await worker.terminate();
         }
-        return fullResult.trim();
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = targetWidth;
+        outCanvas.height = targetHeight;
+        const ctx = outCanvas.getContext('2d');
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+        ctx.drawImage(sourceCanvas, 0, 0, targetWidth, targetHeight);
+
+        return outCanvas.toDataURL('image/jpeg', quality);
     }
 
+    // 防呆機制 2：逐頁排隊呼叫後端視覺大模型（mode: 'ocr'），避免並發觸發免費額度限流
+    async function runVisionModelOcrOnCanvases(canvases, banner) {
+        let fullResult = '';
+
+        for (let i = 0; i < canvases.length; i++) {
+            banner.textContent = `⏳ 正在透過 AI 視覺模型辨識第 ${i + 1} / ${canvases.length} 頁圖像，請稍候...`;
+            const compressedBase64 = compressCanvasToJpegBase64(canvases[i], 1400, 0.8);
+
+            const res = await fetch('/api/detect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mode: 'ocr',
+                    image: compressedBase64,
+                    licenseKey: localStorage.getItem('ai_detector_pro_key') || ''
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || `第 ${i + 1} 頁視覺辨識失敗`);
+            }
+
+            const pageText = (data.extracted_text || '').trim();
+            if (pageText) {
+                fullResult += pageText + '\n\n';
+            }
+        }
+
+        return fullResult.replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    // 軌道 1 & 2：PDF 自動分流（純文字層秒速提取；掃描件自動轉壓縮影像送視覺模型）
     async function handlePdfUpload(event) {
         const file = event.target.files[0];
         if (!file) return;
 
         const banner = document.getElementById('pdfStatusBanner');
-        const uploadBtn = document.getElementById('uploadPdfBtn');
         banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
         banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
         banner.textContent = `⏳ 正在解析 PDF 檔案「${file.name}」，請稍候...`;
-        uploadBtn.disabled = true;
+        setActionButtonsDisabled(true);
 
         try {
             const arrayBuffer = await file.arrayBuffer();
@@ -305,11 +327,12 @@
 
             if (cleanedText.length < 30) {
                 usedOcr = true;
-                const pagesToScan = Math.min(pdf.numPages, 4);
+                const pagesToScan = Math.min(pdf.numPages, MAX_OCR_PAGES);
                 const pageCanvases = [];
                 for (let pageNum = 1; pageNum <= pagesToScan; pageNum++) {
+                    banner.textContent = `⏳ 偵測到掃描影像 PDF，正在準備第 ${pageNum} / ${pagesToScan} 頁畫面...`;
                     const page = await pdf.getPage(pageNum);
-                    const viewport = page.getViewport({ scale: 2.0 });
+                    const viewport = page.getViewport({ scale: 1.8 });
                     const canvas = document.createElement('canvas');
                     canvas.width = viewport.width;
                     canvas.height = viewport.height;
@@ -317,7 +340,7 @@
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
                     pageCanvases.push(canvas);
                 }
-                cleanedText = await runLocalChineseOcrOnCanvases(pageCanvases, banner);
+                cleanedText = await runVisionModelOcrOnCanvases(pageCanvases, banner);
             }
 
             if (cleanedText.length < 20) {
@@ -328,7 +351,7 @@
             updateCharCount();
 
             const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
-            const ocrTip = usedOcr ? '（手寫掃描件自動辨識結果，建議檢查並微調個別錯別字後再點檢測）' : '';
+            const ocrTip = usedOcr ? '（掃描件已透過 AI 視覺模型辨識，建議檢查並微調個別字詞後再點檢測）' : '';
             if (cleanedText.length > limit) {
                 banner.textContent = `✅ 已從「${file.name}」提取 ${cleanedText.length} 字${ocrTip}，超過目前方案上限（${limit} 字），請刪減部分段落或升級專業版。`;
             } else {
@@ -339,48 +362,64 @@
             banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
             banner.textContent = `❌ PDF 解析提示：${err.message}`;
         } finally {
-            uploadBtn.disabled = false;
+            setActionButtonsDisabled(false);
             event.target.value = '';
         }
     }
 
+    // 軌道 2：上傳作業照片（自動壓縮並逐張排隊呼叫後端視覺模型）
     async function handleImageUpload(event) {
-        const files = Array.from(event.target.files).slice(0, 4);
+        const files = Array.from(event.target.files).slice(0, MAX_OCR_PAGES);
         if (files.length === 0) return;
 
         const banner = document.getElementById('pdfStatusBanner');
         banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
         banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+        banner.textContent = `⏳ 正在壓縮並準備辨識 ${files.length} 張作業圖片...`;
+        setActionButtonsDisabled(true);
 
         try {
             const canvases = [];
             for (const file of files) {
-                const canvas = await new Promise((resolve) => {
+                const canvas = await new Promise((resolve, reject) => {
                     const img = new Image();
+                    const objectUrl = URL.createObjectURL(file);
                     img.onload = () => {
                         const c = document.createElement('canvas');
                         c.width = img.width;
                         c.height = img.height;
                         c.getContext('2d').drawImage(img, 0, 0);
+                        URL.revokeObjectURL(objectUrl);
                         resolve(c);
                     };
-                    img.src = URL.createObjectURL(file);
+                    img.onerror = () => {
+                        URL.revokeObjectURL(objectUrl);
+                        reject(new Error(`無法讀取圖片「${file.name}」`));
+                    };
+                    img.src = objectUrl;
                 });
                 canvases.push(canvas);
             }
 
-            const ocrText = await runLocalChineseOcrOnCanvases(canvases, banner);
+            const ocrText = await runVisionModelOcrOnCanvases(canvases, banner);
             if (ocrText.length < 20) {
                 throw new Error('圖片未能辨識出足夠文字，請確保光線充足並正對拍攝。');
             }
             document.getElementById('articleInput').value = ocrText;
             updateCharCount();
-            banner.textContent = `✅ 已從 ${files.length} 張圖片提取 ${ocrText.length} 字（手寫件建議微調個別字詞後再點檢測）。`;
+
+            const limit = isProUser() ? MAX_PRO_CHARS : MAX_FREE_CHARS;
+            if (ocrText.length > limit) {
+                banner.textContent = `✅ 已從 ${files.length} 張圖片提取 ${ocrText.length} 字，超過目前方案上限（${limit} 字），請刪減部分段落或升級專業版。`;
+            } else {
+                banner.textContent = `✅ 已從 ${files.length} 張圖片提取 ${ocrText.length} 字（手寫件建議微調個別字詞後再點檢測）。`;
+            }
         } catch (err) {
             banner.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-800');
             banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
             banner.textContent = `❌ 圖片辨識失敗：${err.message}`;
         } finally {
+            setActionButtonsDisabled(false);
             event.target.value = '';
         }
     }
@@ -443,7 +482,7 @@
 
         const btn = document.getElementById('detectBtn');
         const originalText = btn.textContent;
-        btn.disabled = true;
+        setActionButtonsDisabled(true);
         btn.textContent = '深度語境分析中...';
 
         try {
@@ -480,7 +519,7 @@
         } catch (err) {
             alert('檢測發生異常：' + err.message);
         } finally {
-            btn.disabled = false;
+            setActionButtonsDisabled(false);
             btn.textContent = originalText;
         }
     }
